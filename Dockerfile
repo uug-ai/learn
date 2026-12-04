@@ -20,7 +20,7 @@ RUN test -s /site/index.html && \
     test -s /site/robots.txt && \
     test -s /site/sitemap.xml
 
-FROM cgr.dev/chainguard/nginx:latest@sha256:7f1cc53f9c57ecfd182fa7a266f6178c5ba4b0a826421b87a753021db7d3d430
+FROM cgr.dev/chainguard/nginx:latest@sha256:4d55e189f7a719394e102b83d5037f95461d13b90eddb46a7a9e16653d10b4dc
 ARG VERSION=dev
 ARG REVISION=unknown
 ARG CREATED
