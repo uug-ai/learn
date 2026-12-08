@@ -24,6 +24,7 @@ Connections belong to one organisation, and its owners manage them from **Organi
 ## Before you start
 
 - You are an **owner** of the organisation. Managing identity providers is owner-only.
+- The organisation is in `rbac` mode, where role assignments decide access. Identity providers create memberships and fill teams, so they are not available to `legacy` organisations. See [Authorization and rollout](/docs/hub/organisations#authorization-and-rollout).
 - The organisation has a **sign-in name**. Owners set it on **Organisation settings > General**. It uses lowercase letters, digits and single hyphens, and can be changed but not removed. Your people reach your identity provider through it, so a connection cannot be enabled without it.
 - You can register an application at your identity provider. The provider must support OIDC with the authorization code flow and PKCE. For provisioning, it must also support SCIM 2.0.
 

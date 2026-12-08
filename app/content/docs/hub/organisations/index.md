@@ -3,7 +3,7 @@ title: "Organisations and projects"
 description: "Understand how organisations, projects, memberships, roles, and resources fit together."
 lead: "Understand how organisations and projects separate ownership, access, and resources."
 date: 2026-08-11T00:00:00+00:00
-lastmod: 2026-10-28T00:00:00+00:00
+lastmod: 2026-12-08T09:00:00+00:00
 draft: false
 images: []
 menu:
@@ -32,7 +32,9 @@ A user can own or belong to more than one organisation without creating another 
 | Current project | Selects the project context used by project-aware Hub activity. It is navigation state, not proof that the user may access the project. |
 | Owner | A member holding the Owner role, which grants every permission in every project. An organisation has at least one owner; `ownerId` names the primary owner. |
 | Role | A named set of permissions, defined once per organisation. A role is assignable at one level: organisation roles administer the organisation, project roles act on project resources. Roles never carry resources. |
-| Role assignment | Grants one role to a principal with an explicit scope, and optionally a time window and expiry. See [Authorization and rollout](#authorization-and-rollout) for the live authorization path. |
+| Role assignment | Grants one role to a principal (a member or a team) with an explicit scope, and optionally a time window and expiry. See [Authorization and rollout](#authorization-and-rollout) for when assignments decide access. |
+| Team | A group of members inside one organisation that holds role assignments like a member. It is either managed in Hub or synced from an identity provider group. A team grants nothing by itself. |
+| Identity provider connection | An organisation's own OpenID Connect provider, through which its people sign in and which can provision them with SCIM. See [Identity providers and SCIM]({{< ref "/docs/hub/identity-providers" >}}). |
 
 ## Organisation and project structure
 
@@ -47,7 +49,7 @@ flowchart TB
     P2 --> R2["Sites, groups and devices<br/>Recordings and derived results"]
 ```
 
-The same user identity can be a member of several organisations. In the shared assignment model, a project role is granted inside one project; a member who works in several projects holds one assignment per project. Organisation roles grant nothing inside projects. The current API does not yet resolve those assignments for authorization. Hub does not create a separate user account for each project.
+The same user identity can be a member of several organisations. In the shared assignment model, a project role is granted inside one project; a member who works in several projects holds one assignment per project. Organisation roles grant nothing inside projects. In an organisation in `rbac` mode, Hub decides access from these assignments; in a `legacy` organisation it still uses the existing account roles (see [Authorization and rollout](#authorization-and-rollout)). Hub does not create a separate user account for each project.
 
 The records have separate responsibilities:
 
@@ -57,7 +59,9 @@ The records have separate responsibilities:
 | Organisation membership | User + organisation | Membership lifecycle such as pending, active, suspended, revoked, or expired. It grants no capabilities by itself. |
 | Project | Project + organisation | Names an access and resource boundary inside the organisation. |
 | Role | Role + organisation | Defines capabilities such as viewing live video or managing devices, at organisation or project level. |
-| Role assignment | Principal + organisation + role + scope | Grants a role to a member and says where, and optionally when, that grant applies. |
+| Role assignment | Principal + organisation + role + scope | Grants a role to a member or a team and says where, and optionally when, that grant applies. |
+| Team and team member | Team + organisation; user + team | Groups members so that one set of assignments applies to all of them. A synced team's members come from an identity provider group. |
+| Identity provider connection | Connection + organisation | Signs the organisation's people in through its provider, links their accounts, and syncs their teams. |
 | Operational resource | Resource + organisation + project | Places a site, group, device, recording, or derived result inside one project boundary. |
 
 Organisation memberships and role assignments are sibling records joined by the same user and organisation identifiers. Assignments are not embedded in the membership, so membership lifecycle and authorization lifecycle can be managed independently.
@@ -79,7 +83,7 @@ The diagram is a snapshot of the Go definitions. Only identity and selection fie
 Every organisation has at least one **logical** project: its deterministic default. The `1..*` relationship includes that project even before its metadata document is materialized. Principals, scopes, and time windows are embedded values, not references to shared documents; an invitation embeds the same scope and time-window types for each assignment it will create.
 
 > [!NOTE] Model versus runtime
-> This diagram describes the shared model, not complete runtime authorization enforcement. Canonical scoped assignments and the invitation model are not yet an end-to-end access-management workflow. See [Authorization and rollout](#authorization-and-rollout).
+> This diagram describes the shared model, not runtime authorization. Assignments decide access only in organisations in `rbac` mode. The diagram does not yet show teams (`Team`, `TeamMember`) or identity provider connections; they are described under [Identity and ownership fields](#identity-and-ownership-fields). See [Authorization and rollout](#authorization-and-rollout).
 
 The following smaller diagrams split ownership and access for readability. `ProjectResource` represents project-owned models such as `Site`, `Group`, `Device`, and `Media`; there is no collection with that name. Embedded company, settings, subscription, and audit fields are omitted from these smaller views.
 
@@ -178,9 +182,11 @@ erDiagram
 ### Identity and ownership fields
 
 - `Organisation.ownerId` points to the **primary owner**: the accountable contact for billing and the contract. Ownership itself is the Owner role, which several members can hold; the primary owner must always hold it, and changing the primary owner changes nobody's role. `ownerId` is not the organisation's identifier, except where a legacy owner and its deterministic organisation deliberately share the same ID.
-- `OrganisationUser` is the membership join. Its states are `pending`, `active`, `suspended`, and `revoked`. Expiry is an additional time constraint, not a fifth stored membership state.
-- `RoleAssignment` references a role and a principal within an organisation. The principal is `{type, id}`; `user` is the only type today. `source` records how the assignment was created: `manual`, `invitation`, or `migration`. Its own `isActive` and `expiresAt` are independent of membership status, but a membership that is not effectively active disables all of that member's assignments.
-- `OrganisationInvitation` stores the invited email and a list of assignments (role, scope, optional time window and expiry) to create with the membership on acceptance. Only a hash of the invitation token is stored; the token itself is returned once, when the invitation is created. Its states are `pending`, `accepted`, `expired`, and `revoked`. Having this model does not mean that the invitation workflow is available in the current UI.
+- `OrganisationUser` is the membership join. Its states are `pending`, `active`, `suspended`, and `revoked`. Expiry is an additional time constraint, not a fifth stored membership state. Its source records how the person joined: `invitation`, `onboarding`, `identityProvider`, or `manual`. A membership that an identity provider connection's SCIM removed stays `revoked` with `closedByConnectionId`, so no other connection brings the person back.
+- `RoleAssignment` references a role and a principal within an organisation. The principal is `{type, id}`, with type `user` or `team`. A team's members receive its assignments, never Owner, while their own membership is effectively active. `source` records how the assignment was created: `manual`, `invitation`, or `migration`. Its own `isActive` and `expiresAt` are independent of membership status, but a membership that is not effectively active disables all of that member's assignments.
+- `OrganisationInvitation` stores the invited email and a list of assignments (role, scope, optional time window and expiry) to create with the membership on acceptance. Only a hash of the invitation token is stored; the token itself is returned once, when the invitation is created. Its states are `pending`, `accepted`, `expired`, and `revoked`. In an organisation in `rbac` mode, invitations are sent from the **Members** tab, with organisation roles and teams, or by an identity provider connection's SCIM.
+- `Team` belongs to one organisation and is either managed in Hub (`source: manual`) or synced (`source: identityProvider`, with the connection's name and the provider's group ID). Members are separate `TeamMember` documents, one per team and user. A synced team's members change only through its identity provider.
+- `IdentityProviderConnection` belongs to one organisation: its OpenID Connect settings, claim mapping, whether new people join on sign-in, how SCIM provisions people, and a hashed SCIM token. The client secret is write-only. Accounts are linked to a connection by the provider's subject.
 - `User.organisationId` and `User.projectId` store selection state, not a membership or grant. There is no separate project-membership model: project restrictions are represented in assignment scope.
 - `Role.kind` is `system` or `legacy` for roles defined by the platform, which carry a stable `key` and are read-only, and `custom` for roles the organisation defines. `Role.origin` records the legacy tier or legacy role a migrated role came from; it is provenance only and grants nothing.
 
@@ -281,9 +287,19 @@ The distinction is important: an interactive user can switch to Project B while 
 
 ## Authorization and rollout
 
-The shared models describe the organisation-scoped RBAC design, but **the current Hub API does not use canonical `RoleAssignment` records as its live permission source**.
+Each organisation has an authorization **mode**, stored on the organisation and read by every service that decides access, so they all switch at the same moment:
 
-| Layer | Current behavior |
+| Mode | Who decides access |
+| --- | --- |
+| `legacy` | The existing account roles, page permissions, and site/group/camera allow-lists. Role assignments are not consulted. A missing mode means `legacy`. |
+| `shadow` | Legacy still decides. Hub also computes the RBAC decision and records mismatches, to prove that both agree before cutover. |
+| `rbac` | Stored role assignments decide, for members and for teams. A missing membership or assignment fails closed. Hub writes the matching legacy fields back, so services that still read them, and a rollback to `legacy`, keep working. |
+
+Existing organisations move to `rbac` one by one, after their users are migrated and shadow mode shows no wider grants. With `RBAC_ORGANISATIONS_ENABLED=true` on hub-api (chart value `kerberoshub.api.rbacOrganisations.enabled`), every **new** organisation starts in `rbac` mode, as does the organisation created during onboarding. The **Members**, **Teams**, **Roles**, project **Access**, and **Identity provider** tabs are available only in organisations in `rbac` mode.
+
+In an organisation in `legacy` mode:
+
+| Layer | Behavior |
 | --- | --- |
 | Organisation selection | Resolves accessible organisations using ownership, current context, and active, unexpired memberships. |
 | Project selection | Validates the project against the selected organisation and its active state; supports the logical default even before its document exists. It does not evaluate role assignment scopes. |
@@ -297,9 +313,9 @@ The assignment design separates **what** a member may do (the role) from **where
 
 Sites and groups organize operational resources, not people. They must remain within the appropriate organisation/project boundary. There is no separate project membership collection: a member is in a project when they hold an assignment there.
 
-Assignments name a principal so that groups of people can be added later without changing assignments. Only users are supported today. Teams, managed in Hub or synced from an identity provider, are planned as a second principal type; the identity provider would decide who belongs to a team, and assignments in Hub would decide what the team can do.
+Assignments name a principal, which is a member or a **team**. A team's assignments apply to all its members, and add up with their own. Teams are managed in Hub or synced from an identity provider: the identity provider decides who belongs to a synced team, and assignments in Hub decide what the team can do. See [Identity providers and SCIM]({{< ref "/docs/hub/identity-providers" >}}#synced-teams).
 
-For the currently available account and custom-role controls, see [Roles]({{< ref "/docs/hub/roles" >}}). The workspace users pane continues to lead to that existing account-management flow.
+For the account and custom-role controls of `legacy` organisations, see [Roles]({{< ref "/docs/hub/roles" >}}). Their **Users** tab continues to lead to that account-management flow.
 
 ## Ownership and isolation
 
@@ -344,7 +360,7 @@ Backfills are optional normalization for eventual removal of compatibility paths
 
 ## Creating an organisation
 
-When organisation creation is enabled, open the workspace menu below the Hub logo and select **Create organisation**. The API requires authentication; frontend flags control whether the action is shown, not whether an API request is authorized. The creator becomes the owner and receives an active membership.
+When organisation creation is enabled, open the workspace menu below the Hub logo and select **Create organisation**. A deployment can reserve creating organisations to itself (`organisations.create: deployment` in the Helm chart, `ORGANISATION_CREATE` on hub-api): then only the admin API creates them, and Hub hides registration and **Create organisation**. The API requires authentication; frontend flags control whether the action is shown, not whether an API request is authorized. The creator becomes the owner and receives an active membership.
 
 The form is divided into three tabs:
 
@@ -354,7 +370,9 @@ The form is divided into three tabs:
 
 All fields except the organisation name are optional. After creation, the frontend selects the new organisation, stores the refreshed session token, and reloads the application.
 
-The optional organisation domain is metadata stored on the organisation. It does not configure the subdomain-based login feature described in [Domains]({{< ref "/docs/hub/domains" >}}).
+The optional organisation domain is metadata stored on the organisation. It does not configure the subdomain-based login feature described in [Domains]({{< ref "/docs/hub/domains" >}}), and plays no part in sign-in.
+
+Owners can also set the organisation's **sign-in name** on the **General** tab. It uses lowercase letters, digits and single hyphens, and must be unique. People sign in through the organisation's identity provider at `/sso/<sign-in name>`, so a connection cannot be enabled without it. It can be changed but not removed.
 
 ## Switching organisations and projects
 
@@ -383,9 +401,19 @@ Ownership, membership, and roles answer different access questions:
 
 - **Ownership** is the Owner role. Creating an organisation makes the creator its primary owner. Several members can be owners, and an organisation always keeps at least one; only owners can grant or revoke Owner, and never to themselves.
 - **Membership** allows a non-owner to select an organisation. Only active memberships that have not expired are included in the organisation switcher, and membership alone grants no capabilities.
-- **Roles and permissions** currently come from the existing account role and resource allow-lists. Organisation-scoped roles and assignments are the target authorization model, not the live authority in this phase.
+- **Roles and permissions** come from role assignments, to the member and to their teams, in an organisation in `rbac` mode. In a `legacy` organisation they still come from the existing account role and resource allow-lists.
 
-The organisation model supports pending, active, suspended, and revoked memberships, as well as an optional expiry date. Invitation and membership-management screens are not part of the initial organisation-switcher rollout. Existing account and subaccount administration remains the way to manage user access during this phase.
+The organisation model supports pending, active, suspended, and revoked memberships, as well as an optional expiry date.
+
+In an organisation in `rbac` mode, access is managed in **Organisation settings**:
+
+- **Members** lists the members and what each one holds. **Invite member** sends an invitation, which can carry organisation roles and teams. Organisation roles are changed here, and **Remove** ends a membership. Removing a member deletes their own assignments and their memberships of teams managed in Hub, and keeps their account. Nobody removes themselves, only an owner removes an owner, and the primary owner and the last owner stay.
+- **Teams** groups members. A team holds organisation roles and project roles, and every member of the team receives them. A team is managed in Hub, where you add and remove its members, or synced from an identity provider group.
+- **Roles** lists the system and legacy roles that come with Hub and the organisation's custom roles.
+- Each project's **Access** tab gives members and teams a role in that project, with a selection of resources. Project access is not part of an invitation: give it on the project's **Access** tab once the person has joined, or straight away through a team that holds it.
+- **Identity provider** (owners only) connects the organisation's own identity provider. People can then join on their first sign-in, synced teams follow the provider's groups, and SCIM can provision and offboard people. See [Identity providers and SCIM]({{< ref "/docs/hub/identity-providers" >}}).
+
+In a `legacy` organisation, account and sub-account administration on the **Users** tab remains the way to manage user access.
 
 For permission details, see [Roles]({{< ref "/docs/hub/roles" >}}).
 
@@ -393,9 +421,9 @@ For permission details, see [Roles]({{< ref "/docs/hub/roles" >}}).
 
 Organisation records can hold shared company details, billing information, regional defaults, contacts, and access-policy settings. These values belong to the organisation and therefore remain the same regardless of which member is viewing it.
 
-The **Workspace** settings page at `/workspace` exposes organisation general details, company information, billing address, contacts, regional defaults, users, and subscription information, alongside the current project's settings. Its navigation entry is feature-gated and shown to eligible owner/admin users; the API independently checks access.
+The **Workspace** settings page at `/workspace` exposes the organisation's general details (including its sign-in name), company information, billing address, contacts, regional defaults, and subscription, alongside the current project's settings. An organisation in `rbac` mode also has the **Members**, **Teams**, **Roles**, and **Identity provider** tabs, and each project an **Access** tab, as described in [Members and access](#members-and-access). A `legacy` organisation has a **Users** tab instead. The navigation entry is feature-gated and shown to eligible users; the API independently checks access.
 
-The users pane links to the existing account-management screen. Do not confuse this with a complete organisation invitation or scoped-role-assignment editor. Likewise, the presence of policy fields such as `forceMFA` or `allowedDomains` in the shared model does not by itself establish a complete UI or enforcement flow for those policies.
+The **Users** tab of a `legacy` organisation links to the existing account-management screen; it is not an invitation or role-assignment editor. The presence of policy fields such as `forceMFA` or `allowedDomains` in the shared model does not by itself establish a complete UI or enforcement flow for those policies.
 
 User profile settings remain personal and follow the user when they switch organisations.
 
@@ -407,6 +435,10 @@ A login domain and an organisation solve different multi-tenancy problems:
 - An **organisation** owns resources and provides the context in which members work after signing in.
 
 A domain does not automatically combine its users into one organisation. Existing domain-prefixed users keep their login namespace when organisations are introduced. Likewise, setting the domain field on an organisation does not create DNS records or enable domain-based login.
+
+An organisation's **sign-in name** takes over the job of a login domain for single sign-on. On multi-tenant deployments, the subdomain `<sign-in name>.<base domain>` and the sign-in page's **Domain** field then do two things: for passwords they still name the account's login namespace, and for single sign-on they name the organisation whose identity providers the page offers. Usernames and their stored domains are never changed.
+
+To give organisations their legacy domain as sign-in name, run the cli action `organisations-domain-slugs` once per deployment. It is a dry run by default. It copies a domain only when exactly one organisation uses it, the domain is a valid sign-in name, and the organisation has none yet; it reports every other case for an operator.
 
 For login-domain configuration, see [Domains]({{< ref "/docs/hub/domains" >}}).
 
@@ -459,6 +491,14 @@ Check the effective organisation/project flag hierarchy. A disabled umbrella ove
 ### The create action is missing
 
 Enable creation and switching for the corresponding feature family. For projects, also confirm that the organisation being browsed is the active organisation and that the caller is permitted to create projects.
+
+### The Members, Teams, or Identity provider tab is missing
+
+These tabs exist only in organisations in `rbac` mode. A `legacy` organisation manages its users on the **Users** tab. Within an `rbac` organisation, each tab also needs the matching permission; **Identity provider** is for owners only.
+
+### "Sign in again" when switching organisation
+
+The session was started through an organisation's identity provider, so it stays in that organisation. Sign in to the other organisation with its own method: a password, a passkey, or its own identity provider.
 
 ### Hub shows "No organisation"
 
