@@ -72,18 +72,18 @@ These diagrams show the shared domain models and their logical relationships, no
 
 ### Go-model UML overview
 
-The overview below combines the twelve organisation/project-related types from the shared Go models: `User`, `Organisation`, `Project`, `OrganisationUser`, `Role`, `RoleAssignment`, `Principal`, `RoleAssignmentScope`, `TimeWindow`, `TimeWindowRange`, `OrganisationInvitation`, and `InvitationAssignment`. ObjectID relationships and cardinalities are drawn explicitly because Go types alone do not identify the referenced entities.
+The overview below combines the nineteen organisation/project-related types from the shared Go models: `User`, `Organisation`, `Project`, `OrganisationUser`, `Role`, `RoleAssignment`, `Principal`, `RoleAssignmentScope`, `TimeWindow`, `TimeWindowRange`, `OrganisationInvitation`, `InvitationAssignment`, `Team`, `TeamIdentityProvider`, `TeamMember`, `IdentityProviderConnection`, `IdentityProviderClaims`, `IdentityProviderScim`, and `IdentityLink`. ObjectID relationships and cardinalities are drawn explicitly because Go types alone do not identify the referenced entities.
 
-![UML overview of users, organisations, projects, memberships, roles, assignments, invitations, and their embedded principals, scopes, and time windows](organisation-project.svg)
+![UML overview of users, organisations, projects, memberships, roles, assignments, invitations, teams, identity provider connections and identity links, and their embedded principals, scopes, and time windows](organisation-project.svg)
 
 [Open the full-size SVG](organisation-project.svg) · [Download the PlantUML source](organisation-project.puml)
 
-The diagram is a snapshot of the Go definitions. Only identity and selection fields are shown for `User`; supporting company, settings, audit, and operational resource types are not expanded, and methods are hidden. Go field names and types are shown, not JSON/BSON field spellings or an API response schema. Credential fields identify model fields only; no credential values are included.
+The diagram is a snapshot of the Go definitions. Only identity and selection fields are shown for `User`; supporting company, settings, audit, and operational resource types are not expanded, and methods are hidden. The records SCIM keeps per connection (`IdentityProviderScimUser`, `IdentityProviderScimGroup`) are not shown. Go field names and types are shown, not JSON/BSON field spellings or an API response schema. Credential fields identify model fields only; no credential values are included.
 
 Every organisation has at least one **logical** project: its deterministic default. The `1..*` relationship includes that project even before its metadata document is materialized. Principals, scopes, and time windows are embedded values, not references to shared documents; an invitation embeds the same scope and time-window types for each assignment it will create.
 
 > [!NOTE] Model versus runtime
-> This diagram describes the shared model, not runtime authorization. Assignments decide access only in organisations in `rbac` mode. The diagram does not yet show teams (`Team`, `TeamMember`) or identity provider connections; they are described under [Identity and ownership fields](#identity-and-ownership-fields). See [Authorization and rollout](#authorization-and-rollout).
+> This diagram describes the shared model, not runtime authorization. Assignments, to members and to teams, decide access only in organisations in `rbac` mode, and identity provider connections are available only there. See [Authorization and rollout](#authorization-and-rollout).
 
 The following smaller diagrams split ownership and access for readability. `ProjectResource` represents project-owned models such as `Site`, `Group`, `Device`, and `Media`; there is no collection with that name. Embedded company, settings, subscription, and audit fields are omitted from these smaller views.
 
@@ -176,6 +176,57 @@ erDiagram
         object scope
         object timeWindow
         datetime expiresAt
+    }
+```
+
+### Teams and identity providers
+
+A team holds assignments like a member does (`Principal.type` is `team`). Its members are separate `TeamMember` records. A synced team names its connection by name and its group by the provider's ID. An `IdentityLink` ties an account to a connection through the provider's subject. A membership that a connection's SCIM removed records that connection in `closedByConnectionId`.
+
+```mermaid
+erDiagram
+    Organisation ||--o{ Team : has
+    Team ||--o{ TeamMember : has_members
+    User ||--o{ TeamMember : belongs_to
+    Team ||--o{ RoleAssignment : principal_type_team
+    Organisation ||--o{ IdentityProviderConnection : connects
+    IdentityProviderConnection ||--o{ IdentityLink : links
+    User ||--o{ IdentityLink : linked_as
+    IdentityProviderConnection |o--o{ Team : syncs_by_name
+    IdentityProviderConnection |o--o{ OrganisationUser : closed_membership
+
+    Team {
+        ObjectID id PK
+        ObjectID organisationId FK
+        string name
+        string source
+        string identityProvider_provider
+        string identityProvider_externalGroupId
+    }
+    TeamMember {
+        ObjectID id PK
+        ObjectID teamId FK
+        ObjectID userId FK
+        string source
+    }
+    IdentityProviderConnection {
+        ObjectID id PK
+        ObjectID organisationId FK
+        string name
+        string issuer
+        string clientId
+        object claims
+        boolean joinOnSignIn
+        string provisioning
+        boolean enabled
+        object scim
+    }
+    IdentityLink {
+        ObjectID id PK
+        ObjectID userId FK
+        ObjectID connectionId FK
+        string subject
+        string email
     }
 ```
 
