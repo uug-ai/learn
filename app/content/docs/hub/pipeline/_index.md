@@ -176,7 +176,7 @@ This stage is optional and off by default. Set `kerberospipeline.dominantColor.e
 
 The classification service runs object detection on the recording and tags the event with the objects it identifies — people, vehicles, animals, and so on. These tags drive a lot of the downstream behaviour in Hub: filtering events, grouping recordings, and triggering alerts.
 
-The classifier is open source ([github.com/uug-ai/hub-pipeline-classifier](https://github.com/uug-ai/hub-pipeline-classifier)) and explicitly designed to be extended. Because every service in the pipeline is just a queue consumer, you can fork the classifier — or write a new service from scratch in any language — point it at its own queue, and have the orchestrator route messages to it. That gives you a clean place to plug in custom application logic or your own machine-learning model and write the results back as event metadata, without touching anything else in the pipeline.
+The classifier is an optional, standalone service. It is open source ([github.com/uug-ai/hub-pipeline-classifier](https://github.com/uug-ai/hub-pipeline-classifier), AGPL-3.0) and explicitly designed to be extended. See [Classifier](/docs/hub/classifier/) for how it works, which models it runs and how its licenses apply. Because every service in the pipeline is just a queue consumer, you can fork the classifier — or write a new service from scratch in any language — point it at its own queue, and have the orchestrator route messages to it. That gives you a clean place to plug in custom application logic or your own machine-learning model and write the results back as event metadata, without touching anything else in the pipeline.
 
 ## Throttler
 
