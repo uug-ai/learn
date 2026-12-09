@@ -43,24 +43,43 @@ For each tracked object the result contains the class (for example `person` or `
 
 ## Models
 
-The classifier is built on [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) and runs the Ultralytics model families:
+The classifier is not tied to one model. On Triton it runs **any object-detection model that follows its model contract**, whatever family it comes from. Choose the model with `TRITON_MODEL_URL` (Triton) or `MODEL_NAME` (local inference), and give its class names with `TRITON_DATA_CONFIG`, so custom-trained models with your own classes work too.
 
-| Model | Output | Notes |
+### Model contract
+
+A Triton model works with the classifier when it has:
+
+| | Contract |
+|---|---|
+| **Input** | One image tensor `[batch, 3, height, width]`, RGB, either FP32 scaled to 0..1 or `UINT8` with raw 0..255 values. The classifier letterboxes each frame to `INFERENCE_IMAGE_SIZE`. |
+| **Output, end-to-end** (recommended) | `[batch, N, 6]`: one row per detection with `x1, y1, x2, y2` (input-image pixels), `score`, `class`. Non-maximum suppression happens inside the model. |
+| **Output, raw** | `[batch, 4 + classes, anchors]`: box centre and size plus one score per class. The classifier runs non-maximum suppression. |
+
+Any detector you can export to ONNX or TensorRT with one of these outputs fits: for example [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) or [RT-DETR](https://github.com/lyuwenyu/RT-DETR) (both Apache-2.0) with an end-to-end head, or your own model. An `UINT8` input makes requests four times smaller, which matters when workers reach Triton over the network.
+
+Local inference (`INFERENCE_BACKEND=local`) runs Ultralytics models only.
+
+### Model families
+
+| Family | Contract | Status |
 |---|---|---|
-| YOLOv8 / YOLO11 (detect or `-seg`) | raw detections, non-maximum suppression in the classifier | Segmentation models give cleaner object colours. |
-| YOLO26 | end-to-end, NMS-free | Smallest responses over the network; recommended with Triton. |
-| `*_u8` variants on Triton | same as above, with an 8-bit image input | Four times smaller requests, for workers that reach Triton over the network. |
+| [Ultralytics](https://github.com/ultralytics/ultralytics) YOLO26 (`yolo26`, `yolo26_u8`) | end-to-end | Default, tested in production |
+| Ultralytics YOLOv8 / YOLO11 (detect or `-seg`) | raw | Tested; segmentation models give cleaner object colours |
+| Other detectors (YOLOX, RT-DETR, your own) | end-to-end or raw, once exported | Supported through the contract; validate on your footage |
 
-Choose the model with `MODEL_NAME` (local inference) or `TRITON_MODEL_URL` (Triton). The Triton model repository and the export scripts are open source in [github.com/uug-ai/triton](https://github.com/uug-ai/triton).
+The Triton model repository and export scripts for the default models are open source in [github.com/uug-ai/triton](https://github.com/uug-ai/triton). Each model keeps its own license; see [Licensing](#licensing).
 
-### Other open-source models
+### Models outside the classifier
 
-Hub itself is model-agnostic. The classifier is one producer of detections, not the only one. You can run any other detector, for example [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) or [RT-DETR](https://github.com/lyuwenyu/RT-DETR) (both Apache-2.0), or your own model, as a separate service:
+Hub itself is model-agnostic, and the classifier is one producer of detections, not the only one. A model that does not fit the contract, or that needs its own pre- or post-processing (pose, segmentation masks, number plates, …), can run as a separate service:
 
 - as a [workflow stage](/docs/hub/workflows/stages/) that returns a [detection block](/docs/hub/workflows/ingest/blocks/detection/), or
 - as a custom pipeline service on its own queue (see [Pipeline](/docs/hub/pipeline/)).
 
-Hub stores those detections the same way and uses them for search, alerts and workflows. Each service keeps its own license, so you can pick the model whose license fits your use. Swapping only the weights inside this classifier does not change its license, because the classifier itself uses the Ultralytics library; use a separate service if you want to avoid AGPL-3.0 entirely.
+Hub stores those detections the same way and uses them for search, alerts and workflows.
+
+> [!NOTE]
+> The model and the classifier are licensed separately. Running an Apache-2.0 model such as YOLOX on the classifier avoids the AGPL-3.0 for the model weights, but the classifier itself stays AGPL-3.0, because it uses the Ultralytics library for pre-processing and tracking. To avoid the AGPL-3.0 entirely, run the model as a separate service.
 
 ## Licensing
 
@@ -73,7 +92,7 @@ The classifier and the YOLO models it runs are licensed separately from the rest
 | [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) library and YOLOv8/YOLO11/YOLO26 weights | AGPL-3.0 (Ultralytics) | No, used by the classifier |
 | [`triton`](https://github.com/uug-ai/triton) model bundle and export scripts | AGPL-3.0-only | No, optional add-on |
 | [`triton` Go client](https://github.com/uug-ai/triton/tree/main/clients/go) | MIT | No |
-| Other detectors you run as a separate service | their own license | No |
+| Other models (YOLOX, RT-DETR, your own), on the classifier or as a separate service | their own license | No |
 
 **No Ultralytics code or YOLO weights are part of Hub core.** They are only present where the classifier (and the YOLO models in the Triton bundle) are deployed. Hub core communicates with the classifier through the message broker only, as separate programs; the AGPL-3.0 applies to the classifier, not to the services it talks to.
 
@@ -88,7 +107,7 @@ The classifier is **not** included in the Hub Helm chart or covered by your Hub 
 - **Unmodified image.** Every release is published at `ghcr.io/uug-ai/hub-pipeline-classifier:<tag>` and built from the matching public git tag. Running it unmodified means running exactly that published AGPL-3.0 source, and configuring it with environment variables is not a modification. You keep the license notices in the image (`LICENSE` and `NOTICE`); there is nothing else to publish.
 - **Modified image.** If you change the code, or build your own image on top of ours, and let users interact with it over a network, the AGPL-3.0 requires you to offer them the source of your version.
 - **Your own software.** Talk to the classifier over the broker, as Hub does. Importing its code, or the Ultralytics library, into your own closed software makes that software subject to the AGPL-3.0.
-- **No AGPL at all.** Leave the classifier out, run another detector as a separate service (see [Other open-source models](#other-open-source-models)), or obtain an [Ultralytics Enterprise License](https://www.ultralytics.com/license).
+- **No AGPL at all.** Leave the classifier out, run another detector as a separate service (see [Models outside the classifier](#models-outside-the-classifier)), or obtain an [Ultralytics Enterprise License](https://www.ultralytics.com/license).
 
 #### Verify that you run the published image
 
