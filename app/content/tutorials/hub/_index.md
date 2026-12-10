@@ -16,6 +16,7 @@ Hands-on tutorials for [Hub](https://github.com/kerberos-io/hub) — the central
 - [Deploy a MoQ relay on Kubernetes](/tutorials/hub/deploy-moq-relay-kubernetes/) — expose a TLS-enabled relay over UDP 443, then connect the Hub Helm chart and MoQ-capable Agents to it.
 - [Set up WebRTC live view with TURN](/tutorials/hub/setup-webrtc-turn/) — deploy an external TURN path, configure Hub and Agents, then verify direct and forced-relay ICE connections.
 - [Set up HLS live view](/tutorials/hub/setup-hls-live-view/) — enable firewall-friendly HLS and LL-HLS, validate authenticated CMAF playback, and troubleshoot each startup phase.
+- [Connect a Google Nest doorbell to Hub](/tutorials/hub/connect-google-nest-doorbell/) — forward Nest event clips to Vault and Hub with the open-source doorbell agent, set up Device Access for the Nest live stream, and verify recordings and HD live view in Hub.
 
 ### Coming soon
 
