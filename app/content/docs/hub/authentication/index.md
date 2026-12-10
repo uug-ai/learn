@@ -3,7 +3,7 @@ title: "Authentication"
 description: "Choose and configure password sign-in, two-factor authentication, passkeys, and OIDC single sign-on for Hub."
 lead: "Sign in with a password, an authenticator app, a passkey, or your organisation's identity provider."
 date: 2026-10-29T17:26:00+00:00
-lastmod: 2026-10-29T17:26:00+00:00
+lastmod: 2026-12-08T09:00:00+00:00
 draft: false
 images: []
 menu:
@@ -24,7 +24,8 @@ Authentication establishes **who you are**. It does not grant access to every ca
 | Password | Hub username or email address and a local password | User account; **Profile > Change password** | The default local sign-in method. When Hub 2FA is enabled, an authenticator code is also required. |
 | Authenticator app (2FA) | A time-based one-time password (TOTP) after the local password | **Profile > Multi-factor Authentication**, or an administrator's **force MFA** account setting | An additional step for password sign-in, not a standalone sign-in method. |
 | Passkey | Approval through a device PIN, fingerprint, face recognition, or compatible security key | **Profile > Passkeys**; the deployment must enable WebAuthn | Replaces the password and authenticator-code steps for that sign-in. Adding or removing a passkey still requires the current local password and, if enabled, a TOTP code. |
-| OIDC SSO | Authentication at an external identity provider | Administrator-configured SSO domains and provider application | The identity provider controls the sign-in experience and its MFA policy. A matching Hub account is still required. |
+| OIDC SSO (deployment-wide) | Authentication at an external identity provider | Administrator-configured SSO domains and provider application | The identity provider controls the sign-in experience and its MFA policy. A matching Hub account is still required. |
+| Organisation identity provider | Authentication at the organisation's own identity provider, through its sign-in link | **Organisation settings > Identity provider**, by an owner | The provider controls sign-in and MFA. People can join on their first sign-in or be provisioned with SCIM; the session stays in that organisation. See [Identity providers and SCIM](/docs/hub/identity-providers). |
 
 Available choices depend on your deployment and browser. For local accounts, enable 2FA and consider registering a passkey for everyday use. For centrally managed identities, use OIDC and enforce your organisation's authentication policy at the identity provider.
 
@@ -161,6 +162,10 @@ The `forceSSO` domain option changes the login experience to show SSO and hide t
 
 See the [SSO integration guide](/docs/hub/sso) for provider configuration, domain settings, and SSO chaining when embedding Hub in another application.
 
+### Your organisation's own identity provider
+
+An organisation's owners can also connect the organisation's own identity provider. People open the organisation's sign-in link (`/sso/<sign-in name>`) and select **Continue with &lt;provider&gt;**. Unlike the deployment-wide SSO domains, a first sign-in can create the account and the membership, the provider's groups decide the person's synced teams, and SCIM can provision and offboard people. A session started this way stays in that organisation: opening another organisation asks you to sign in again. See [Identity providers and SCIM](/docs/hub/identity-providers).
+
 ## Recovery and troubleshooting
 
 Plan recovery before making an authentication method mandatory or replacing a device.
@@ -173,6 +178,7 @@ Plan recovery before making an authentication method mandatory or replacing a de
 | Passkey option missing or unavailable | Check HTTPS, browser support, demo mode, API RP configuration, `FEATURE_PASSKEYS_ENABLED`, and whether the login page is SSO-only. |
 | Passkey rejected after a URL change | Verify the RP ID and exact frontend origin, including the port. A credential for an unrelated RP ID cannot be reused. |
 | SSO returns to the login page | Check the selected SSO domain, issuer, client credentials, callback URL, identity claim, and matching Hub account. |
+| "Sign in again" when switching organisation | You signed in through an organisation's identity provider, so the session stays in that organisation. Sign in to the other organisation with its own method. |
 | Need to add a passkey after SSO | Passkey management still needs the local Hub password and Hub TOTP code if enabled. An identity provider password is not a substitute. |
 
 For centrally managed SSO accounts, follow your identity provider's recovery and device-management procedures. For local accounts, keep access to the account's email and authenticator, and consider registering another passkey on a separate trusted authenticator before losing access to the first.

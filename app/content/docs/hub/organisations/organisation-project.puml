@@ -25,6 +25,7 @@ namespace models {
         + OwnerId primitive.ObjectID
         + Settings OrganisationSettings
         + IsActive bool
+        + AuthorizationMode AuthorizationMode
         + Company CompanyDetails
         + Subscription Subscription
         + BillingAddress Address
@@ -58,7 +59,9 @@ namespace models {
         + InvitedBy primitive.ObjectID
         + InvitedAt time.Time
         + JoinedAt time.Time
+        + Source MembershipSource
         + ExpiresAt time.Time
+        + ClosedByConnectionId primitive.ObjectID
         + Audit Audit
 
         + IsExpired() bool
@@ -139,6 +142,7 @@ namespace models {
         + OrganisationId primitive.ObjectID
         + Email string
         + Assignments []InvitationAssignment
+        + TeamIds []primitive.ObjectID
         + Token string
         + TokenHash string
         + InvitedBy primitive.ObjectID
@@ -152,6 +156,72 @@ namespace models {
         + Scope RoleAssignmentScope
         + TimeWindow *TimeWindow
         + ExpiresAt time.Time
+
+    }
+    class "Team" << (S,Aquamarine) >> {
+        + Id primitive.ObjectID
+        + OrganisationId primitive.ObjectID
+        + Name string
+        + Description string
+        + Source TeamSource
+        + IdentityProvider *TeamIdentityProvider
+        + Audit Audit
+
+    }
+    class "TeamIdentityProvider" << (S,Aquamarine) >> {
+        + Provider string
+        + ExternalGroupId string
+
+    }
+    class "TeamMember" << (S,Aquamarine) >> {
+        + Id primitive.ObjectID
+        + OrganisationId primitive.ObjectID
+        + TeamId primitive.ObjectID
+        + UserId primitive.ObjectID
+        + Source TeamMemberSource
+        + Audit Audit
+
+    }
+    class "IdentityProviderConnection" << (S,Aquamarine) >> {
+        + Id primitive.ObjectID
+        + OrganisationId primitive.ObjectID
+        + Name string
+        + Protocol IdentityProviderProtocol
+        + Issuer string
+        + ClientId string
+        + ClientSecret string
+        + Scopes []string
+        + Claims IdentityProviderClaims
+        + JoinOnSignIn bool
+        + Provisioning IdentityProviderProvisioning
+        + Enabled bool
+        + Scim *IdentityProviderScim
+        + Audit Audit
+
+    }
+    class "IdentityProviderClaims" << (S,Aquamarine) >> {
+        + Subject string
+        + Email string
+        + Groups string
+
+    }
+    class "IdentityProviderScim" << (S,Aquamarine) >> {
+        + TokenHash string
+        + CreatedAt time.Time
+        + CreatedBy string
+        + LastUsedAt *time.Time
+
+    }
+    class "IdentityLink" << (S,Aquamarine) >> {
+        + Id primitive.ObjectID
+        + UserId primitive.ObjectID
+        + OrganisationId primitive.ObjectID
+        + ConnectionId primitive.ObjectID
+        + Subject string
+        + Email string
+        + LinkedAt time.Time
+        + AccountCreated bool
+        + Audit Audit
 
     }
 }
@@ -174,4 +244,17 @@ models.Role "1" <-- "0..*" models.InvitationAssignment : RoleId
 models.InvitationAssignment *-- models.RoleAssignmentScope : Scope
 models.InvitationAssignment *-- "0..1" models.TimeWindow : TimeWindow
 models.RoleAssignmentScope ..> models.Project : ProjectId / ProjectIds
+models.Principal ..> models.Team : Id (type team)
+models.Organisation "1" <-- "0..*" models.Team : OrganisationId
+models.Team "1" <-- "0..*" models.TeamMember : TeamId
+models.User "1" <-- "0..*" models.TeamMember : UserId
+models.Team *-- "0..1" models.TeamIdentityProvider : IdentityProvider
+models.TeamIdentityProvider ..> models.IdentityProviderConnection : Provider (connection name)
+models.OrganisationInvitation ..> "0..*" models.Team : TeamIds
+models.Organisation "1" <-- "0..*" models.IdentityProviderConnection : OrganisationId
+models.IdentityProviderConnection *-- models.IdentityProviderClaims : Claims
+models.IdentityProviderConnection *-- "0..1" models.IdentityProviderScim : Scim
+models.IdentityProviderConnection "1" <-- "0..*" models.IdentityLink : ConnectionId
+models.User "1" <-- "0..*" models.IdentityLink : UserId
+models.OrganisationUser ..> "0..1" models.IdentityProviderConnection : ClosedByConnectionId
 @enduml
