@@ -17,7 +17,7 @@ tags: ['Google Nest', 'Doorbell', 'WebRTC']
 
 {{< tutorial-byline >}}
 
-{{< tutorial-header alt="The Google Nest logo above the word Doorbell, a plus sign, and the UUG wordmark, in white on black." >}}
+{{< tutorial-header alt="The Google G logo with the word Doorbell, a plus sign, and the UUG wordmark, on black." >}}
 
 A Google Nest doorbell has no RTSP stream, so the Kerberos Agent cannot record it. Google records every event itself: a doorbell press, a person, a parcel, motion. The open-source [doorbell agent](https://github.com/uug-ai/doorbell) takes those clips from Google and forwards them to Vault or Hub, where they appear like recordings from any other camera. It also brings the doorbell's live stream into Hub's live view.
 
