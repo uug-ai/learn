@@ -36,6 +36,13 @@ The banner's UUG lettering is outlined from the self-hosted Outfit font at weigh
 The MongoDB indexes tutorial uses `app/assets/images/tutorial-mongodb-cli.svg`
 for a matching black banner with the MongoDB leaf and a CLI terminal.
 
+The **Connect a Google Nest doorbell to Hub** tutorial has a page-bundle
+`header-art.svg` laid out like the Arcules comparison banner: **Google
+Doorbell** (the Google G from the public-domain Wikimedia Commons
+`File:Google Nest logo.svg`, without its Nest wordmark, followed by
+"Doorbell" in white), a plus sign, and the outlined UUG wordmark copied from
+that banner.
+
 The **Connect your VMS to Claude** tutorial documents the web connector flow
 inspected on 9 November 2026: Settings > Customize > Connectors, No sign-in,
 the built-in authorization request header, and Streamable HTTP. It does not
