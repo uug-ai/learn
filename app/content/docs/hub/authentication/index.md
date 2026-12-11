@@ -3,7 +3,7 @@ title: "Authentication"
 description: "Choose and configure password sign-in, two-factor authentication, passkeys, OIDC single sign-on, and sign-in protection for Hub."
 lead: "Sign in with a password, an authenticator app, a passkey, or your organisation's identity provider."
 date: 2026-10-29T17:26:00+00:00
-lastmod: 2026-12-11T17:45:00+00:00
+lastmod: 2026-12-11T18:45:00+00:00
 draft: false
 images: []
 menu:
@@ -198,6 +198,8 @@ Hub keeps three counts for each sign-in, and refuses the attempt when any of the
 | Shared link: enter a code | Per IP address | 30 failures | 15 minutes | 1 minute | 15 minutes |
 | | Per shared link | 10 failures | 15 minutes | 1 minute | 15 minutes |
 
+When the free attempts are used up, the next attempt is still answered, but it starts the first wait. Attempts during the wait are refused.
+
 A few rules apply to every step:
 
 - A **failure** is a wrong password or code, an unknown account, or an invalid request. Forgot password and code requests count **every** request, because each one sends an email.
@@ -211,8 +213,8 @@ A few rules apply to every step:
 
 From one IP address, someone tries several accounts with wrong passwords:
 
-- After 5 wrong passwords for one account, that account is refused from this address for 30 seconds. The other accounts can still be tried.
-- After 30 wrong passwords in total within 15 minutes, every sign-in from this address is refused for 1 minute, even with the right password. The next failure after the wait is refused for 2 minutes, then 4, 8 and 15 minutes.
+- The first 5 wrong passwords for one account are free. The 6th is still answered, but starts a 30-second wait: until it ends, that account is refused from this address. The other accounts can still be tried.
+- The first 30 wrong passwords from the address within 15 minutes are free. The 31st starts a 1-minute wait, during which every sign-in from this address is refused, even with the right password. Each failure after a wait doubles it: 2, 4, 8 and then 15 minutes.
 
 ### Known IP addresses
 
