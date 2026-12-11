@@ -1,9 +1,9 @@
 ---
 title: "Authentication"
-description: "Choose and configure password sign-in, two-factor authentication, passkeys, and OIDC single sign-on for Hub."
+description: "Choose and configure password sign-in, two-factor authentication, passkeys, OIDC single sign-on, and sign-in protection for Hub."
 lead: "Sign in with a password, an authenticator app, a passkey, or your organisation's identity provider."
 date: 2026-10-29T17:26:00+00:00
-lastmod: 2026-10-29T17:26:00+00:00
+lastmod: 2026-12-11T17:45:00+00:00
 draft: false
 images: []
 menu:
@@ -161,6 +161,127 @@ The `forceSSO` domain option changes the login experience to show SSO and hide t
 
 See the [SSO integration guide](/docs/hub/sso) for provider configuration, domain settings, and SSO chaining when embedding Hub in another application.
 
+## Sign-in protection
+
+Hub can slow down password guessing. After a number of failed attempts within a time window, Hub refuses the next attempt for a while. The login page then shows *Too many attempts. Please wait a while before you try again.* Every further failure after a wait doubles the next wait, up to a maximum.
+
+Sign-in protection needs Hub API v1.11.124 or later and is **off by default**. An administrator of a self-hosted deployment turns it on; see [Turn on sign-in protection](#turn-on-sign-in-protection).
+
+### What it protects
+
+- **Password sign-in**, including the authenticator code sent with the password.
+- **Authenticator enrolment**: the code that confirms a required 2FA setup.
+- **Forgot password**.
+- **Shared links**: requesting and entering the one-time code for a shared recording or case.
+
+Passkey and SSO sign-ins are not counted. A passkey needs the user's own device, and the identity provider applies its own protection to SSO.
+
+### How attempts are counted
+
+Hub keeps three counts for each sign-in, and refuses the attempt when any of them is used up:
+
+- **Per IP address**: every account tried from the same address, together.
+- **Per account from one IP address**: one account, tried from one address.
+- **Per account**: one account, from any address that the account has not signed in from before (see [Known IP addresses](#known-ip-addresses)).
+
+| Step | Count | Free attempts | Window | First wait | Longest wait |
+| --- | --- | --- | --- | --- | --- |
+| Password sign-in | Per IP address | 30 failures | 15 minutes | 1 minute | 15 minutes |
+| | Per account from one IP address | 5 failures | 15 minutes | 30 seconds | 15 minutes |
+| | Per account | 20 failures | 15 minutes | 1 minute | 15 minutes |
+| Authenticator enrolment | Per IP address | 30 failures | 15 minutes | 1 minute | 15 minutes |
+| Forgot password | Per IP address | 20 requests | 1 hour | 5 minutes | 1 hour |
+| | Per account from one IP address | 3 requests | 1 hour | 15 minutes | 1 hour |
+| | Per account | 10 requests | 1 hour | 15 minutes | 1 hour |
+| Shared link: request a code | Per IP address | 20 requests | 1 hour | 5 minutes | 1 hour |
+| | Per shared link | 5 requests | 1 hour | 5 minutes | 1 hour |
+| Shared link: enter a code | Per IP address | 30 failures | 15 minutes | 1 minute | 15 minutes |
+| | Per shared link | 10 failures | 15 minutes | 1 minute | 15 minutes |
+
+A few rules apply to every step:
+
+- A **failure** is a wrong password or code, an unknown account, or an invalid request. Forgot password and code requests count **every** request, because each one sends an email.
+- A successful sign-in does not count, but it does not clear earlier failures either. Otherwise someone who knows the password could reset the count between guesses of the authenticator code.
+- A refused attempt does not count again, and it does not make the wait longer.
+- After the first wait, each further failure doubles the wait (1, 2, 4, 8 and then 15 minutes for password sign-in) until the window has passed. The window starts at the first counted attempt; the counts start over when it has passed, or when the last wait ends if that is later.
+- A username and the account's email address count as the same account.
+- The per-IP counts use the visitor's public address. IPv6 addresses are counted per `/64` network.
+
+#### Example
+
+From one IP address, someone tries several accounts with wrong passwords:
+
+- After 5 wrong passwords for one account, that account is refused from this address for 30 seconds. The other accounts can still be tried.
+- After 30 wrong passwords in total within 15 minutes, every sign-in from this address is refused for 1 minute, even with the right password. The next failure after the wait is refused for 2 minutes, then 4, 8 and 15 minutes.
+
+### Known IP addresses
+
+After a complete sign-in (password, and the authenticator code when 2FA is on), Hub remembers the IP address for that account for 90 days. From a known address the **per account** count does not apply. Someone who guesses passwords for your username from elsewhere slows down sign-ins from new addresses, but not from the networks you normally use.
+
+The per-IP and per-account-from-one-IP counts still apply to known addresses. While an account is under attack, signing in from a new network can be refused until the wait ends. Signing in with a passkey or through SSO is not affected.
+
+### Shared networks
+
+Everyone behind the same public IP address shares the per-IP count: an office, a mobile carrier's NAT or a VPN. Together they get 30 failed sign-ins in 15 minutes. For normal use that is plenty, but an automated test or script that signs in with wrong passwords from such a network can make everyone there wait for a few minutes.
+
+### Turn on sign-in protection
+
+With Hub Helm chart 0.222.0 or later, set these values:
+
+```yaml
+kerberoshub:
+  api:
+    signinGuard:
+      enabled: true
+    # The addresses of your ingress controller, which tells Hub the visitor's IP.
+    trustedProxies:
+      - 10.42.0.0/16
+```
+
+| Helm value | Environment variable | Purpose | Default |
+| --- | --- | --- | --- |
+| `kerberoshub.api.signinGuard.enabled` | `SIGNIN_GUARD_ENABLED` | Turns sign-in protection on when `true`. | `false` |
+| `kerberoshub.api.trustedProxies` | `TRUSTED_PROXIES` | IP addresses or CIDR ranges of the proxies in front of the Hub API, usually the ingress controller pods (for example the pod network, `10.42.0.0/16` on k3s). Only these may tell Hub the visitor's address in `X-Forwarded-For`. In the environment variable, separate them with commas. | empty |
+| `kerberoshub.api.trustedPlatform` | `TRUSTED_PLATFORM` | Instead of proxies, a header that the platform in front of the Hub API sets to the visitor's address: `cloudflare`, `google-app-engine`, `flyio`, or a header name. | empty |
+| `kerberoshub.api.signinGuard.perIP` | `SIGNIN_GUARD_PER_IP` | Forces the per-IP counts on (`true`) or off (`false`). Leave it unset: they are then on when trusted proxies or a trusted platform are set. | unset |
+
+Without the Helm chart, set the environment variables on the Hub API container. With the chart, a variable you also set in `kerberoshub.extraEnv` takes precedence over the Helm value.
+
+#### Make sure Hub sees the visitor's IP address
+
+The per-IP counts are only as good as the address Hub receives:
+
+- **No trusted proxies or platform set**: Hub cannot trust the address, so it counts per account only and logs a warning. Accounts are still protected, but one address can keep trying different accounts.
+- **Every visitor arrives with the same address**, for example the address of a node or a load balancer: all visitors share one per-IP count, and 30 failed sign-ins anywhere would refuse everyone. Fix the address before you turn the protection on.
+
+To check, sign in and look at the source IP address of your sign-in in the [audit events](/docs/hub/audit-events). It must be your own public address.
+
+The ingress controller has to see the visitor's address too:
+
+- On Kubernetes, set `externalTrafficPolicy: Local` on the ingress controller's Service, or use the PROXY protocol with your load balancer.
+- Behind a CDN or tunnel such as Cloudflare, configure the ingress controller to read the visitor's address from the CDN's header, and trust that header only from the CDN or tunnel. For ingress-nginx:
+
+  ```yaml
+  controller:
+    config:
+      enable-real-ip: "true"
+      forwarded-for-header: CF-Connecting-IP
+      proxy-real-ip-cidr: 10.42.0.0/16   # where the tunnel connector runs, or the CDN's address ranges
+  ```
+
+Use `trustedPlatform: cloudflare` only when the Hub API can be reached **exclusively** through Cloudflare. Anyone who can reach it directly can set that header to any address.
+
+#### Monitoring
+
+The counts are stored in the Hub database, so all Hub API replicas share them. If the database does not answer within 2 seconds, a replica counts in its own memory for that request: the limits stay on, but per replica.
+
+The Hub API exposes two Prometheus metrics:
+
+| Metric | Labels | Meaning |
+| --- | --- | --- |
+| `signinguard_refused_total` | `step`, `kind` (`ip`, `account-ip`, `account`) | Attempts refused because a count is used up. |
+| `signinguard_store_errors_total` | `step`, `op` | Database calls that failed or timed out, so a replica counted in memory instead. |
+
 ## Recovery and troubleshooting
 
 Plan recovery before making an authentication method mandatory or replacing a device.
@@ -174,5 +295,6 @@ Plan recovery before making an authentication method mandatory or replacing a de
 | Passkey rejected after a URL change | Verify the RP ID and exact frontend origin, including the port. A credential for an unrelated RP ID cannot be reused. |
 | SSO returns to the login page | Check the selected SSO domain, issuer, client credentials, callback URL, identity claim, and matching Hub account. |
 | Need to add a passkey after SSO | Passkey management still needs the local Hub password and Hub TOTP code if enabled. An identity provider password is not a substitute. |
+| "Too many attempts" on the login page | [Sign-in protection](#sign-in-protection) is making this sign-in wait after failed attempts. Wait and try again, or sign in from a network you used before, with a passkey, or through SSO. Repeated failures make the wait longer, up to 15 minutes. |
 
 For centrally managed SSO accounts, follow your identity provider's recovery and device-management procedures. For local accounts, keep access to the account's email and authenticator, and consider registering another passkey on a separate trusted authenticator before losing access to the first.
