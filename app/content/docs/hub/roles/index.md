@@ -3,7 +3,7 @@ title: "Roles and permissions"
 description: "What each Hub role can and cannot do, and the permission model behind organisation and project roles."
 lead: "What each Hub role can and cannot do, and the permission model behind organisation and project roles."
 date: 2020-10-06T08:49:31+00:00
-lastmod: 2026-11-16T00:00:00+00:00
+lastmod: 2026-12-11T00:00:00+00:00
 draft: false
 images: []
 menu:
@@ -44,6 +44,10 @@ The user who creates a Hub account is its **Owner**. An owner can create additio
 | Change the camera's configuration | | ✓ | ✓ | ✓ |
 | Edit a camera's settings in Hub | | | ✓ | ✓ |
 | Delete cameras, set per-camera limits, change the recording mode, read camera logs | | | | ✓ |
+| See [Factories](/docs/factory/) and the Agents they run *(planned)* | | | ✓ | ✓ |
+| Manage Factories from Hub: rename, remove, global settings, add and remove Agents *(planned)* | | | | ✓ |
+
+A camera that runs in a Factory is configured through that Factory. Changing its configuration needs the same right as for any other camera.
 
 #### Sites, groups, floor plans and videowalls
 
@@ -139,7 +143,7 @@ Organisation roles grant nothing inside a project. An Organisation manager can a
 | **Owner** | Organisation, all projects | Everything, in every project, including permissions added later. | — |
 | **Organisation manager** | Organisation | Manage members, roles and organisation settings; give people access in every project. | See project cameras or recordings; billing, storage, audit log. |
 | **Billing admin** | Organisation | View and manage the subscription and invoices. | Anything else. |
-| **Project admin** | Project | Everything in the project: device configuration, recording mode, workflows, channels, project settings and who has access. | Organisation settings, billing. |
+| **Project admin** | Project | Everything in the project: device configuration, recording mode, Factories, workflows, channels, project settings and who has access. | Organisation settings, billing. |
 | **Editor** | Project | Watch and control cameras (PTZ, IO), work with recordings and cases, export and share, create and update sites, groups, floor plans, videowalls, labels and alerts. | Delete (except what they created), configure devices, change project settings or access. |
 | **Viewer** | Project | Watch live and recorded video and see everything in scope. | Change anything, move PTZ cameras, export or share. |
 
@@ -149,7 +153,7 @@ Several members can be Owner, and an organisation always keeps at least one. Onl
 
 #### Owner-only permissions
 
-Some permissions are so sensitive that **only owners can grant them**: billing, storage, deleting cameras, per-camera limits, recording mode, camera logs, device system tags, workflow authoring and channels. A role that contains one of them, such as Project admin or Billing admin, can only be created, changed or assigned by an owner. This way an Organisation manager can hand out at most what an Admin can do today.
+Some permissions are so sensitive that **only owners can grant them**: billing, storage, deleting cameras, per-camera limits, recording mode, camera logs, device system tags, managing Factories, workflow authoring and channels. A role that contains one of them, such as Project admin or Billing admin, can only be created, changed or assigned by an owner. This way an Organisation manager can hand out at most what an Admin can do today.
 
 ### Permission catalog
 
@@ -172,6 +176,7 @@ Project permissions:
 | Area | Permissions |
 | --- | --- |
 | Devices | `devices.read`, `devices.update`, `devices.configure`, `devices.delete` †, `devices.managePermissions` †, `devices.manageRecording` †, `devices.readLogs` † |
+| Factories *(planned)* | `factories.read`, `factories.manage` † |
 | Live video | `live.preview`, `live.stream` |
 | PTZ | `ptz.zoom`, `ptz.panTilt`, `ptz.control`, `ptz.presets` |
 | IO | `io.read`, `io.create`, `io.delete`, `io.trigger` |
@@ -191,7 +196,7 @@ Project permissions:
 Two more details:
 
 - **Graded permissions.** Higher grades include lower ones: `live.stream` includes `live.preview`; `ptz.presets` includes `ptz.control`, which includes `ptz.zoom` and `ptz.panTilt`. These replace the numeric feature levels of custom roles.
-- **Page permissions.** Permissions ending in `.page`, such as `cases.page` or `members.page`, decide which pages appear in the navigation. They replace the page list of custom roles.
+- **Page permissions.** Permissions ending in `.page`, such as `cases.page` or `members.page`, decide which pages appear in the navigation. They replace the page list of custom roles. The Factories page is `factories.page`; Admin (legacy) gets it, with `factories.read`, wherever it sees the Cameras page.
 
 ## Moving to the new model
 
