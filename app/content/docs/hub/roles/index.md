@@ -3,7 +3,7 @@ title: "Roles and permissions"
 description: "What each Hub role can and cannot do, and the permission model behind organisation and project roles."
 lead: "What each Hub role can and cannot do, and the permission model behind organisation and project roles."
 date: 2020-10-06T08:49:31+00:00
-lastmod: 2026-12-11T00:00:00+00:00
+lastmod: 2026-12-14T00:00:00+00:00
 draft: false
 images: []
 menu:
@@ -74,15 +74,16 @@ A camera that runs in a Factory is configured through that Factory. Changing its
 | Use the Watchlist (notifications) | ✓ | ✓ | ✓ | ✓ |
 | Create, update, share and export cases, run workflows on them | ✓ | ✓ | ✓ | ✓ |
 | Change who is on a case, delete cases | | | ✓ | ✓ |
+| See every private case, hand a case over to another reporter | | | | ✓ |
 | Create and edit alerts | | | ✓ | ✓ |
 | Delete alerts | | | own | ✓ |
 | Manage labels | | | ✓ | ✓ |
 | Create and edit workflows | | | | ✓ |
 | Manage channels and notification settings | | | | ✓ |
 
-A few rules apply to every role, owners included:
+A few rules apply to every role:
 
-- **Private cases** are visible only to their reporter, assignee and participants. The reporter can always change the case's members.
+- **Private cases** are visible only to their reporter and assignees, and to owners. New cases are private by default. The reporter can always change the case's members. See [Who can see and change a case](/docs/hub/cases#who-can-see-and-change-a-case).
 - **Private alerts** are visible only to the user who created them.
 - **What you create is yours.** Creators keep editing and deleting their own videowalls and alerts.
 
@@ -143,7 +144,7 @@ Organisation roles grant nothing inside a project. An Organisation manager can a
 | **Owner** | Organisation, all projects | Everything, in every project, including permissions added later. | — |
 | **Organisation manager** | Organisation | Manage members, roles and organisation settings; give people access in every project. | See project cameras or recordings; billing, storage, audit log. |
 | **Billing admin** | Organisation | View and manage the subscription and invoices. | Anything else. |
-| **Project admin** | Project | Everything in the project: device configuration, recording mode, Factories, workflows, channels, project settings and who has access. | Organisation settings, billing. |
+| **Project admin** | Project | Everything in the project: device configuration, recording mode, Factories, workflows, channels, project settings and who has access. | Organisation settings, billing, other members' private cases. |
 | **Editor** | Project | Watch and control cameras (PTZ, IO), work with recordings and cases, export and share, create and update sites, groups, floor plans, videowalls, labels and alerts. | Delete (except what they created), configure devices, change project settings or access. |
 | **Viewer** | Project | Watch live and recorded video and see everything in scope. | Change anything, move PTZ cameras, export or share. |
 
@@ -153,7 +154,7 @@ Several members can be Owner, and an organisation always keeps at least one. Onl
 
 #### Owner-only permissions
 
-Some permissions are so sensitive that **only owners can grant them**: billing, storage, deleting cameras, per-camera limits, recording mode, camera logs, device system tags, managing Factories, workflow authoring and channels. A role that contains one of them, such as Project admin or Billing admin, can only be created, changed or assigned by an owner. This way an Organisation manager can hand out at most what an Admin can do today.
+Some permissions are so sensitive that **only owners can grant them**: billing, storage, deleting cameras, per-camera limits, recording mode, camera logs, device system tags, managing Factories, workflow authoring, channels, and seeing other members' private cases (`cases.oversee`). A role that contains one of them, such as Project admin or Billing admin, can only be created, changed or assigned by an owner. This way an Organisation manager can hand out at most what an Admin can do today.
 
 ### Permission catalog
 
@@ -184,7 +185,7 @@ Project permissions:
 | Videowalls | `videowalls.read`, `videowalls.create`, `videowalls.update`, `videowalls.delete`, `videowalls.assign` |
 | Recordings | `media.read`, `media.update`, `media.export`, `media.share`, `media.redact`, `media.delete`, `media.forward`, `days.read` |
 | Markers and analytics | `markers.read`, `markers.write`, `analytics.read`, `detections.read`, `detections.create`, `detections.delete` |
-| Cases | `cases.read`, `cases.create`, `cases.update`, `cases.share`, `cases.export`, `cases.runWorkflow`, `cases.delete`, `cases.manageMembership`, `cases.moderateComments` |
+| Cases | `cases.read`, `cases.create`, `cases.update`, `cases.share`, `cases.export`, `cases.runWorkflow`, `cases.delete`, `cases.manageMembership`, `cases.moderateComments`, `cases.oversee` † |
 | Workflows | `workflows.read`, `workflows.create` †, `workflows.update` †, `workflows.delete` †, `workflow-runs.read`, `workflow-runs.create` |
 | Alerts and notifications | `alerts.read`, `alerts.create`, `alerts.update`, `alerts.delete`, `alerts.managePrivacy`, `notifications.read`, `notifications.update` |
 | Channels † | `channels.read`, `channels.create`, `channels.update`, `channels.delete` |

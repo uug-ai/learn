@@ -3,7 +3,7 @@ title: "Cases"
 description: "Archiving media through the creation of a case."
 lead: "Archiving media through the creation of a case."
 date: 2020-10-06T08:49:31+00:00
-lastmod: 2020-10-06T08:49:31+00:00
+lastmod: 2026-12-14T00:00:00+00:00
 draft: false
 images: []
 tags: [Cases]
@@ -20,26 +20,28 @@ connects:
     why: Set the archive retention on a dedicated Vault account.
 ---
 
-By default, recordings are persisted for a limited amount of time. Within Hub you define a retention period per subscription and assign it to a user. The retention period can be set to 30, 60, 90 days or any custom value. It determines how many days of footage are visible to the end user after login, and controls when the associated recording metadata is removed from the database.
+By default, recordings are kept for a limited time. Within Hub you define a retention period per subscription and assign it to a user. The retention period can be 30, 60 or 90 days, or any custom value. It decides how many days of footage the user sees after signing in, and when the recording metadata is removed from the database.
 
-Cases are the mechanism in Hub to keep important recordings beyond that window. Creating a case copies its recordings from the current storage provider to a dedicated archive provider in Vault, which has its own (typically longer or non-expiring) retention period — for example, 3 years or more.
+Cases are how Hub keeps important recordings beyond that window. Every recording that enters a case is copied into the case's own folder on a dedicated archive provider in Vault. That provider has its own retention period, typically longer or with no expiry, for example 3 years or more. The copy happens in the background as soon as the recording enters the case, and the case shows how far it has got (see [Saving recordings to the case](#saving-recordings-to-the-case)).
 
 > [!NOTE] Feature flags
-> Case navigation requires `kerberoshub.frontend.features.case.enabled`. Video redaction additionally requires `videoEdits.enabled` and `faceRedaction.enabled`; `faceRedaction.classifierTracksEnabled` controls only whether legacy classifier tracks appear as a starting point. See [Feature flags](/docs/hub/feature-flags#video-editing-and-face-redaction).
+> Case navigation requires `kerberoshub.frontend.features.case.enabled`. Creating a case from recordings also requires `FEATURE_MEDIA_CREATE_CASE_ENABLED` (on by default). Redacting from a case requires `videoEdits.enabled` and a configured redaction workflow. See [Feature flags](/docs/hub/feature-flags#video-editing-and-face-redaction).
 
-> **Note:** The current archiving feature is designed for individual recordings only. It is not suitable for bulk exports or archiving large volumes of data (e.g. terabytes). We are aware of this limitation and are actively working on a solution to support large-scale archiving and export in a future release.
+## Introduction
 
-## Introduction 
+The cases page is reachable from the main sidebar, under **Cases** (`/cases`). It lists the cases you can see, 10 at a time. More load when you scroll down or press **Load more**.
 
-The cases page is reachable from the main sidebar, under **Cases**. It
-lists every case in your account together with the recordings attached to it,
-the assignee, and any labels.
+{{< figure src="hub-cases-list.png" alt="The cases overview lists the cases you can see." caption="The cases overview lists the cases you can see." class="stretch">}}
 
-{{< figure src="hub-cases-list.png" alt="The cases overview lists every case in your account." caption="The cases overview lists every case in your account." class="stretch">}}
+Each row shows:
 
-Selecting a row expands the case in place so you can review the attached
-recording, edit the title and description, manage labels, and add comments
-without leaving the page.
+- the **status** icon,
+- the creation **date**,
+- the **title**, with the notes below it,
+- a **preview** thumbnail,
+- a **warning** icon next to the title when something on the case needs attention. Its tooltip says what: *Some recordings couldn't be saved to the case*, *Export failed*, *Saving is taking longer than expected* or *Export not responding*.
+
+Clicking a row (or pressing Enter) expands the case in place, so you can play its recordings, read and edit its details and add comments without leaving the page. Only one case is expanded at a time. Double-clicking a row opens the [case detail page](#case-detail-page).
 
 {{< figure src="hub-cases-opened.png" alt="An expanded case shows the recording, details, and comments." caption="Open a case from the list to inspect the recording and follow up on it." class="stretch">}}
 
@@ -48,19 +50,16 @@ without leaving the page.
 Every case has one of three statuses, shown as an icon at the start of the
 row in the overview:
 
-- **Open** — the default status of a freshly created case. Use it for cases
-  that still require follow-up.
-- **Approved** — the case has been reviewed and confirmed (for example a
+- **Open**: the status of a new case. Use it for cases that still need
+  follow-up.
+- **Approved**: the case was checked and needs a follow-up (for example a
   real incident).
-- **Rejected** — the case has been reviewed and dismissed (for example a
-  false alarm). The archived recordings remain available, but the case is
-  marked as not relevant.
+- **Rejected**: the case was checked and no follow-up is needed (for
+  example a false alarm). The recordings stay in the case.
 
-The status can be changed at any time from the action bar of the expanded
-case or from the *Actions* menu of the dedicated case detail page (see
-*Status transitions* below). The current status drives which buttons are
-shown — for example, *Approve* disappears once the case is already
-approved.
+An open case shows **Approve case** and **Reject case**; an approved or
+rejected case shows **Reopen case**. These buttons sit at the bottom right
+of the expanded case and in the **Actions** menu of the case detail page.
 
 ### Filtering and searching the overview
 
@@ -68,334 +67,481 @@ A filter bar sits above the list and lets you narrow the cases down:
 
 {{< figure src="hub-cases-filter.png" alt="The cases overview filter bar with search and the Sites, Devices, Assignees, Labels and Status filters." caption="The filter bar above the cases overview lets you search and narrow down by site, device, assignee, label or status." class="stretch">}}
 
-- **Search** — free-text search on the case title.
-- **Sites / Devices** — restrict the list to cases whose recordings come
-  from the selected sites or devices.
-- **Assignees** — only show cases assigned to the selected users.
-- **Labels** — only show cases tagged with at least one of the selected
-  labels. Clicking a label on an expanded case applies the same filter.
-- **Status** — switch between *All*, *Open*, *Approved* and *Rejected*
-  (the default is *Open*).
+- **Search**: filters on the case title as you type.
+- **Sites / Devices**: only cases whose recordings come from the selected
+  sites or devices.
+- **Assignees**: only cases assigned to the selected users. The first
+  entry, **My cases**, is you. When the deployment sets
+  `caseFilterAssigneesDefault`, **My cases** is selected when the page opens.
+- **Labels**: only cases with at least one of the selected labels.
+  Clicking a label on an expanded case applies the same filter.
+- **Status**: *All*, *Open*, *Approved* or *Rejected*. The default is *All*.
 
-The **Refresh** button in the page header reloads the list with the
-current filters applied.
+**Show filters** / **Hide filters** folds the filter bar away; on narrow
+screens it starts folded. The **Refresh** button in the page header reloads
+the list with the current filters.
+
+Which cases appear in the list depends on your role and on the case's
+visibility. See [Who can see and change a case](#who-can-see-and-change-a-case).
 
 ## Creating a case
 
-Cases are always created from a recording. The fastest way is to start from
-the **Recordings** page (`/media`) and create the case directly from the
-recording you want to archive.
+Cases are always created from recordings. The fastest way is to start from
+the **Recordings** page (`/media`) and create the case from the recording
+you want to keep.
 
 1. Open **Recordings** in the sidebar.
-2. Click on a recording to open its **side panel** on the right.
-3. In the panel header, open the **Actions** dropdown (top-right).
-4. Choose **New case** to open the *New case* modal.
+2. Click a recording to open its **side panel** on the right.
+3. In the panel header, open the **Actions** menu (top right).
+4. Choose **New case** to open the *New case* window.
 
-{{< figure src="hub-media-new-case.png" alt="The New case modal opened from the Actions menu of a recording's side panel." caption="The New case modal, opened from the Actions menu of a recording." class="stretch">}}
+{{< figure src="hub-media-new-case.png" alt="The New case window opened from the Actions menu of a recording's side panel." caption="The New case window, opened from the Actions menu of a recording." class="stretch">}}
 
-The modal has two tabs — **Details** and **Media** — and the following fields:
+The window has two tabs, **Details** and **Media** (with the number of
+recordings), and the following fields:
 
 **Details**
 
-- **Case name** *(required)* — a short, descriptive title for the case. This is
-  the title shown in the cases overview and in any notification sent to
-  assignees.
-- **Notes** — free-form description used to capture context about why the
-  recording is being archived (incident reference, observations, follow-up
-  actions, …).
+- **Case name** *(required)*: a short, descriptive title. It is shown in
+  the cases overview and in any notification sent to assignees.
+- **Notes** *(required)*: why the recordings are being kept (incident
+  reference, observations, follow-up actions, …).
 
 **Settings**
 
-- **Retention date** *(optional)* — picks the date at which the case itself
-  is automatically cleaned up from Hub. When left empty, Hub falls back to
-  the default retention window set by the hub-api `DEFAULT_TASK_RETENTION_DAYS`
-  env var (365 days from creation when the variable is unset; the Helm chart
-  sets it from `kerberoshub.api.defaultTaskRetentionDays`, which defaults to
-  `0` and keeps such cases indefinitely). Picking a date
-  here explicitly overrides that default — useful when a case needs to be
-  preserved longer (for example for an ongoing legal hold) or, on the
-  contrary, can be removed earlier than the default.
-
-  This field controls only the Hub-side case lifetime. The retention of
-  the underlying archived recordings is governed separately by the Vault
-  archive account (see *Configuration* below).
-- **Notify assignees** — when enabled, the assignees you select below receive
-  a notification as soon as the case is created.
-- **Keep this case private** — restricts visibility of the case to its
-  assignees only. Other users in the account will not see the case in the
-  overview.
+- **Retention date** *(optional)*: the date the case expires. When the
+  deployment sets a default retention, the field starts filled with today
+  plus that many days. When it sets a maximum retention, you cannot pick a
+  later date. See [Retention](#retention) for what the date does today.
+- **Notify assignees**: when enabled, the assignees you select below are
+  notified when the case is created. Off by default.
+- **Keep this case private**: **on by default**. A private case is only
+  visible to its reporter (you) and its assignees, and to owners (see
+  [Who can see and change a case](#who-can-see-and-change-a-case)). Turn it
+  off to make the case visible to everyone in the project who can see
+  cases.
 
 **Labels**
 
-- **Labels** — pick one or more labels to categorise the case (for example
-  *intrusion*, *false alarm*, *insurance*). Labels can be filtered on from
-  the cases overview.
+- **Labels**: one or more labels to categorise the case (for example
+  *intrusion*, *false alarm*, *insurance*). You can filter on them in the
+  cases overview.
 
 **Assignees**
 
-- **Assignees** *(required)* — the users responsible for following up on the
-  case. The current user is selected automatically; add or remove members as
-  needed.
+- **Assignees** *(required)*: the users responsible for following up on the
+  case. You are selected automatically; add or remove members as needed.
 
 **Media**
 
-The **Media** tab shows the recordings that will be attached to the case. When
-the modal is opened from a recording's side panel, that recording is
-pre-selected. You can review the preview and remove individual recordings
-before creating the case.
+The **Media** tab previews the recordings that will be attached to the case.
+When the window is opened from a recording, that recording is selected. Use
+**Remove from case** to drop individual recordings before creating the case.
+On-demand recordings that the camera has not uploaded yet cannot be added;
+the window says how many were left out.
 
-Once all required fields are filled in and at least one recording is
-attached, click **New case** in the bottom-right of the modal to create it.
-The recording is then queued for archiving to the Vault archive provider you
-configure below.
+Click **New case** in the bottom right to create it. If a required field is
+missing, the window returns to **Details** and says so. **Cancel & Close**
+asks for confirmation when you have changed something.
 
-The same *New case* modal is also reachable from two other places: the
-**Recordings** page header (for bulk creation from the active filters) and
-the **Watchlist** (one-click *Add case* on a notification). Both are
-described below.
+Once created, every recording of the case is queued to be saved to the
+case (see [Saving recordings to the case](#saving-recordings-to-the-case))
+and a first export is queued (see [Exporting a case](#exporting-a-case)).
+
+The same window opens from several other places. There, its title and its
+button read **Create case**:
+
+- the **Recordings** page header, for a case from the active filters;
+- the **View Context** overlay;
+- the **Watchlist**.
+
+The recording detail page (`/media/<id>`) and a camera's live view, while
+playing a past recording, also offer **New case** and **Add to case** (or
+**Assign to case**). Each of these is described below.
 
 ### Creating a case in bulk from the Recordings page
 
-The single-recording flow above is convenient when you already know which
-recording you want to archive. When the event of interest covers a longer
-time window — or when you want to archive every recording from a given
-device on a specific day — the **Recordings** page lets you create a case
-in bulk from the active filters.
+When the event covers a longer time window, or you want to keep every
+recording from a camera on a given day, create the case from the
+**Recordings** page filters.
 
 1. Open **Recordings** in the sidebar.
 2. Pick a **date** in the date picker.
 3. Optionally narrow down by **device** or **site** in the filter bar.
-4. Drag the **timeline** at the bottom to the time window you want to
-   archive (the *from* and *to* selection updates the URL — for example
-   `/media?date=2026-05-07&from=1262&to=2574&devices=camera2`).
-5. Click the **Create case** button in the page header (next to *Clear
-   filter* and *Refresh*).
+4. Drag the **timeline** at the bottom to the time window you want to keep.
+   The *from* and *to* selection is kept in the URL, for example
+   `/media?date=2026-05-07&from=1262&to=2574&devices=camera2`. To keep
+   several separate windows, hold **Shift** and drag on the timeline: each
+   case range can be moved or resized, and they are kept in the URL too.
+5. Open the **Actions** menu in the page header and choose **Create case**.
 
-The same *New case* modal opens with every recording matching the active
-filters pre-attached on the **Media** tab.
+The window opens with every recording matching the active filters (or the
+case ranges) attached on the **Media** tab.
 
-{{< figure src="hub-media-create-case-bulk.png" alt="The Create case modal opened from the Recordings page header with a date, device and time range pre-applied via the page filters." caption="The Create case modal opened from the Recordings page header. Every recording matching the active filters (date, device, time range) is attached to the new case in one go." class="stretch">}}
+{{< figure src="hub-media-create-case-bulk.png" alt="The Create case window opened from the Recordings page with a date, device and time range applied through the page filters." caption="The Create case window opened from the Recordings page. Every recording matching the active filters (date, device, time range) is attached to the new case in one go." class="stretch">}}
 
-> **Note:** To keep cases manageable, the **Create case** button is
-> disabled when 1000 or more recordings match the current filters.
-> Refine the date, device or time range before retrying.
+> **Note:** A case can be created with at most 999 recordings. Above that,
+> the window shows *Cannot create a case with 1000 recordings or more.
+> Refine your filters first.* and **Create case** stays disabled. Above 200
+> recordings it warns that creating the case may take longer than usual.
+> The limit is set by the hub-api `CASES_MAX_MEDIA_ON_CREATE` variable.
+
+After creating the case, a banner on the Recordings page points to the
+cases page to follow the export progress.
 
 ### Creating a case from the context overlay
 
-Sometimes a single recording is not enough — you may want to archive the
-moments leading up to and following an event. The **View Context** action,
-also available from the **Actions** dropdown of a recording's side panel,
-opens a wider time window of recordings around the selected one.
+Sometimes a single recording is not enough and you want the moments before
+and after an event too. **View Context**, in the **Actions** menu of a
+recording's side panel, opens the recordings around the selected one.
 
 {{< figure src="hub-media-context.png" alt="The Context overlay shows recordings around the selected one on a timeline." caption="The Context overlay loads recordings before and after the selected one on a shared timeline." class="stretch">}}
 
 In the overlay you can:
 
-- Pan and zoom the **timeline** at the bottom to navigate the surrounding
-  recordings.
-- Use the **filters** (time offset, site, group) to broaden or narrow the
-  set of recordings shown.
-- Click **Create case** in the bottom-right of the overlay to open the same
-  *New case* modal described above, pre-filled with the recordings currently
-  in scope. The fields and validation rules are identical to the standard
-  flow.
+- Pan and zoom the **timeline** at the bottom to move through the
+  surrounding recordings.
+- Use the **filters** (sites, groups, devices, markers) to widen or narrow
+  the set of recordings shown.
+- Click **Create case** in the toolbar at the top right of the overlay to
+  open the case window with the recordings currently in scope. It is
+  disabled when no recordings are in scope.
 
-This is the recommended way to create a case when the event you want to
-archive spans multiple recordings or you need extra context before and
-after it.
+This is the recommended way to create a case when the event spans several
+recordings or you need context before and after it.
 
 ### Adding a recording to an existing case
 
-Instead of creating a brand-new case, you can attach a recording to a case
-that already exists. From the same **Actions** dropdown of a recording's
-side panel, choose **Add to case**.
+Instead of creating a new case, you can add a recording to a case that
+already exists. In the same **Actions** menu of a recording's side panel,
+choose **Add to case**.
 
-{{< figure src="hub-media-add-to-case.png" alt="The Add to case modal lists all accessible cases so you can attach a recording to one." caption="The Add to case modal lists every case you have access to and lets you filter by site, device, assignee, label or status." class="stretch">}}
+{{< figure src="hub-media-add-to-case.png" alt="The Add to case window lists the cases you can see so you can add a recording to one." caption="The Add to case window lists the cases you can see and lets you filter by site, device, assignee, label or status." class="stretch">}}
 
-The modal lists every case you have access to. To find the right one, you
-can:
+To find the right case, you can:
 
-- **Search** by case title in the search field at the top.
-- Filter the list using the same dropdowns as the cases overview (sites,
-  devices, assignees, labels, status).
+- **Search** by case title.
+- Filter with the same filters as the cases overview (sites, devices,
+  assignees, labels, status).
 
-Click a case in the list to select it (the row becomes highlighted), then
-press **Add to case** in the bottom-right of the modal. The recording is
-appended to the selected case and queued for archiving alongside the
-recordings already attached to it.
+Click a case to select it, then press **Add to case**. The recording is
+added to the case and saved to it like the case's other recordings. The
+case's export is marked *out of date*; generate it again to include the new
+recording.
 
 ### Creating a case from the Watchlist
 
-The **Watchlist** is the inbox of notifications generated by your pipeline
-(motion, intrusion, ANPR, …). Expanding a notification row reveals an
-**Add case** action that opens the *New case* modal pre-filled with the
-recording the notification refers to — the fastest path to archive a
-recording from an event you were notified about.
+The **Watchlist** is the inbox of notifications from your pipeline (motion,
+intrusion, ANPR, …). Expanding a notification shows an **Add case** button
+that opens the case window with the notification's recording. Once a case
+was created for a notification, the button is no longer shown.
 
-{{< figure src="hub-cases-create.png" alt="The Create case modal opened from a Watchlist notification." caption="The Create case modal opened from a Watchlist notification, pre-filled with the recording the notification refers to." class="stretch">}}
+{{< figure src="hub-cases-create.png" alt="The Create case window opened from a Watchlist notification." caption="The Create case window opened from a Watchlist notification, with the recording the notification refers to." class="stretch">}}
 
 ## Working with an open case
 
-Selecting a row in the cases overview expands the case in place. The
-expanded view is split in two columns: the **video column** on the left
-plays the recordings attached to the case, and the **details column** on
-the right groups the metadata, comments and additional files.
+Expanding a case in the overview splits it in two columns: the **media
+column** on the left plays the case's recordings and shows its status, and
+the **details column** on the right has four tabs: **Media**,
+**Attachments**, **Details** and **Comments**.
 
-### Playlist and attachments
+### The player and the status box
 
-The details column has four tabs at the top: **Playlist**, **Attachments**,
-**Details** and **Comments**. The first two list the case's media and files:
+The player has **Previous**, **Next** and **Autoplay next**. If a recording
+cannot be played, the player says why: it was deleted before it could be
+saved to the case, or it is still on the camera's storage and plays once the
+camera has uploaded it.
 
-- **Playlist** — lists every recording attached to the case. Selecting a
-  row loads it in the player, and the *Autoplay next* toggle continues to
-  the next recording when the current one ends. Two checkbox columns —
-  **E** (*Include in export*) and **S** (*Include in share*) — let you
-  decide per recording whether it should be part of the next generated
-  export bundle and whether it should be visible to people you share the
-  case with. The header row toggles every recording at once. The
-  three-dots menu on each row exposes per-recording actions:
-  - **Open media detail** — opens the recording's full detail page.
-  - **Edit video** — opens the editor on that recording.
-- **Attachments** — additional files attached to the case (PDF reports,
-  photos, witness statements, exported clips, …). Files can be added by
-  clicking the **Upload** button or by **dragging them onto the panel**.
-  Once uploaded, every attachment can be renamed or deleted from the row's
-  inline actions, and the same **E** / **S** checkboxes as on the playlist
-  let you include or exclude each attachment from the next export bundle
-  and from shared links.
+Below the player, the status box shows:
 
-{{< figure src="hub-cases-attachments.png" alt="The Attachments tab of an open case with the drag-and-drop upload area and a list of attached files." caption="The Attachments tab lets you add supporting files to a case via drag-and-drop or the upload button." class="stretch">}}
+- **Export status**: the export's progress, or whether the latest export is
+  ready, out of date or failed, and why it failed. See
+  [Exporting a case](#exporting-a-case).
+- **Saved to case**: how many of the case's recordings are saved to it, and
+  what is still saving or failed. See
+  [Saving recordings to the case](#saving-recordings-to-the-case).
+- **Workflow failures**, for example *Redaction failed on 2 recordings*,
+  with a hint to run the workflow or the edit again, and a **Dismiss**
+  button. Dismissing hides the line in your browser; a new failure shows
+  again. See [Running a workflow on a case](#running-a-workflow-on-a-case).
 
-> **Note:** Cases created before the per-row selection was introduced
-> ("legacy cases") show every **E** and **S** checkbox as checked and
-> disabled. Their export bundle and shared link include every attached
-> item, just like they did before — no migration step is needed.
+### Media and attachments
+
+- **Media** lists the case's recordings, 10 at a time; more load when you
+  scroll to the bottom or press **Load more**. Selecting a row plays it.
+  Each row shows the camera, date and time range, and badges when they
+  apply: *Processing*, *Failed*, *Redacted*, a version badge (see
+  [Versions and redaction](#versions-and-redaction)), a workflow failure
+  such as *Redaction failed*, and a saving state such as *Saving to case*
+  or *Couldn't be saved to the case*. The **…** menu of a row offers:
+  - **Open media detail**: opens the recording's detail page.
+  - **Retry saving this recording**: only for a recording that could not
+    be saved.
+  - **Download media**: for users allowed to download recordings.
+  - **Redact**: opens the redaction editor on that recording.
+  - **Select version**: picks the version used for playback, exports and
+    shares.
+- **Attachments** lists additional files (PDF reports, photos, witness
+  statements, exported clips, …). Add files with **Upload files** or by
+  dragging them onto the panel. Clicking an attachment previews it in the
+  player. The **…** menu of a file offers **Download**, **Redact** (video
+  files only), **Version** and **Delete**.
+
+{{< figure src="hub-cases-attachments.png" alt="The Attachments tab of an open case with the drag-and-drop upload area and a list of attached files." caption="The Attachments tab lets you add supporting files to a case by dragging them in or with the upload button." class="stretch">}}
+
+#### Selecting what goes into an export, a share or a workflow
+
+Above the Media and Attachments lists, a toolbar has three modes, each with
+a count of the selected items:
+
+- **Export selection**: what goes into the next export.
+- **Share case**: what new shares of this case include.
+- **Run workflow**: what the next workflow run processes.
+
+The checkbox on each row follows the active mode. **Select all** and
+**Clear** select or clear every item of the case, not only the rows loaded
+so far. Changing the export selection marks the export *out of date*.
+
+> **Note:** Cases created before per-item selection existed ("legacy
+> cases") show every checkbox checked and disabled: *Legacy case: this
+> clip is always included*. Their exports and shares include everything,
+> as before. No migration is needed.
 
 ### Details, labels, assignees and retention
 
 The **Details** tab gathers the case metadata:
 
-- **Description** — the reporter (the user who created the case) can edit
-  the description in place by clicking the pencil icon next to their name.
-- **Labels** — labels can be added or removed using the pencil icon next to
-  the labels row. Clicking a label filters the cases overview on it.
-- **Assignees** — the list of users responsible for following up. The
-  *notify assignees* toggle and the pencil icon are only shown to users
-  allowed to manage the case (see *Permissions* below).
-- **Visibility** — switches the case between *Public* (visible to all users
-  in the account) and *Private* (visible to its assignees only). Same
-  permission rules as the assignees.
-- **Retention** — shows when the case will be automatically removed from
-  Hub, based on the **Retention date** picked at creation or the
-  `DEFAULT_TASK_RETENTION_DAYS` fallback (see *Creating a case* above).
-  *No expiry set* is shown when the case is kept indefinitely.
+- **Reporter**: the user who created the case, or to whom it was handed
+  over. The reporter can edit the **description** with the pencil next to
+  their name.
+- **Labels**: add or remove labels with the pencil next to the labels row.
+  Clicking a label filters the cases overview on it.
+- **Assignees**: the users responsible for following up. The pencil opens
+  the picker, with **Notify new assignees** and **Save**. Only shown to users
+  allowed to manage the case's members.
+- **Visibility**: *Private* or *Public*. Click it to switch. Same
+  permission as the assignees.
+- **Retention**: *Expires &lt;date&gt;*, or *No expiry set* when the case has
+  no expiry date.
 
 ### Comments
 
-The **Comments** tab on the right of the *Details* tab keeps a chronological
-log of the discussion around the case. Every assignee — and every user with
-access to the case — can post a comment from the input at the bottom of the
-tab.
+The **Comments** tab keeps a chronological log of the discussion around the
+case. Users who may change the case can post a comment from the input at
+the bottom of the tab.
 
-### Permissions
+### Actions
 
-Some controls on the expanded case are only available to specific users.
-These checks mirror the same rules applied by the API:
+The bottom of the expanded case has:
 
-- **Manage membership** — toggling the *visibility*, editing the
-  *assignees* list and changing the *notify assignees* flag is restricted
-  to the case's **reporter**, account **admins** and the account **owner**.
-- **Delete the case** — the **Delete** button at the bottom of the open
-  case is only shown to the case's **reporter**, account **admins** and the
-  account **owner**.
+- on the left, an **Actions** menu with the same case-wide entries as the
+  [case detail page](#case-detail-page), except the status changes, and an
+  **Open detail** button that opens the case detail page;
+- on the right, the status buttons: **Approve case** and **Reject case**,
+  or **Reopen case**.
 
-Other users keep read-only access to the same information: they can play
-the recordings, browse the attachments, read the description and post
-comments, but cannot change the case's membership or delete it.
+Changing the status updates the icon in the cases overview.
 
-### Action bar and status transitions
+## Who can see and change a case
 
-The bottom of the expanded case exposes an action bar split in two halves:
+A case is **public** or **private**. New cases are private unless you turn
+off *Keep this case private* when creating them.
 
-**Left side — case-wide actions**
+The **participants** of a case are its reporter and its assignees. A
+private case is visible to its participants and to owners. A public case is
+visible to everyone in the project who can see cases.
 
-- **Delete** — removes the case (see *Permissions* above).
-- **Generate export** / **Regenerate export** — queues a background job
-  that bundles every recording and attachment currently flagged
-  *Include in export* (see *Playlist and attachments* above) into a
-  single `.zip` archive. The label and state of the button track the
-  job:
-  - *Generate export* — no bundle has been built yet for this case.
-  - *Generating export… N%* — the worker is running; the button is
-    disabled and shows the percent progress.
-  - *Regenerate export* — a bundle already exists. The button is
-    enabled when the selection has changed since the last build
-    (*stale*) and disabled when the bundle still matches the current
-    selection (*fresh*).
-  - *Retry export* — the last run failed; clicking re-queues the job.
-- **Download** — once a bundle exists, downloads the latest generated
-  `.zip` from storage. Only shown after the first successful export.
-- **Open sequence** — when the case was created from a sequence of
-  recordings, jumps to the corresponding entry on the *Recordings* page.
-- **Open detail** — opens the dedicated case detail page (see *Case detail
-  page* below).
+Owners see private cases in the normal case list, without a filter. Hub
+records in the [audit log](/docs/hub/audit-events) each private case an
+owner opens without taking part in it (`case.private_read`), and each list
+page that shows an owner such cases (`case.private_listed`).
 
-**Right side — status transitions**
+What else a user can do depends on their role. Hub has two role models;
+see [Roles and permissions](/docs/hub/roles).
 
-- **Open case** — re-opens the case (visible when the case is currently
-  *Approved* or *Rejected*).
-- **Reject** — marks the case as *Rejected*.
-- **Approve** — marks the case as *Approved*.
+### Roles today (Owner, Admin, Editor, Guest)
 
-Changing the status updates the icon on the row in the cases overview and
-is recorded in the case activity log.
+| Action | Guest | Editor | Admin | Owner |
+| --- | :-: | :-: | :-: | :-: |
+| See public cases, and private cases they take part in | ✓ | ✓ | ✓ | ✓ |
+| See every private case | | | | ✓ |
+| Create, update, share and export cases, run workflows, comment | ✓ | ✓ | ✓ | ✓ |
+| Change a case's visibility, assignees and *notify assignees* | reporter | reporter | ✓ | ✓ |
+| Edit or delete other users' comments | | | ✓ | ✓ |
+| Delete a case | | | ✓ | ✓ |
+| Hand a case over to another reporter | | | | ✓ |
+
+Admins delete only cases they can see. Private cases of others are not
+among them.
+
+### The new permission model (Owner, Project admin, Editor, Viewer)
+
+| Action | Permission | Viewer | Editor | Project admin | Owner |
+| --- | --- | :-: | :-: | :-: | :-: |
+| See public cases | `cases.read` | ✓ | ✓ | ✓ | ✓ |
+| Create cases | `cases.create` | | ✓ | ✓ | ✓ |
+| Update a case, comment, add media and attachments, change status | `cases.update` | | ✓ | ✓ | ✓ |
+| Share, export, run workflows | `cases.share`, `cases.export`, `cases.runWorkflow` | | ✓ | ✓ | ✓ |
+| Change visibility and assignees | `cases.manageMembership` | reporter | reporter | ✓ | ✓ |
+| Edit or delete other users' comments | `cases.moderateComments` | | | ✓ | ✓ |
+| Delete a case | `cases.delete` | | | ✓ | ✓ |
+| See every private case, hand a case over | `cases.oversee` | | | | ✓ |
+
+Everyone sees the private cases they take part in. `cases.oversee` is an
+owner-only permission: no other built-in role holds it, and only an owner
+can grant it through a custom role.
+
+### Handing a case over
+
+When a reporter leaves or can no longer look after a case, an owner hands it
+to someone else:
+
+1. Open the case on its [case detail page](#case-detail-page).
+2. In **Details**, click the **Hand over** icon (people) next to the
+   reporter's name.
+3. Pick the new reporter and confirm *Hand this case over to &lt;name&gt;?*
+   with **Hand over**.
+
+The new reporter takes over the case, private or not. The previous reporter
+keeps access to a private case only if they are an assignee. Each hand-over
+is recorded in the audit log as `case.handed_over`.
+
+In organisations on the new permission model, cases also move when a member
+goes:
+
+- **Removing a member** (Organisation settings → **Members** → **Remove**):
+  the dialog shows how many cases the member reports (and how many are
+  private). **Hand their cases to** picks who takes them over; you, by
+  default. Private cases go too, and the member is taken off every case they
+  were assigned to.
+- **Leaving the organisation**: the cases you report go to the
+  organisation's primary owner, private ones included.
+
+Each moved case is recorded in the audit log as `case.handed_over`. In
+organisations on today's roles, deleting a user does not move their cases:
+an owner hands them over one by one.
 
 ## Case detail page
 
-In addition to the inline expanded view, every case also has a dedicated
-detail page reachable at `/cases/<id>` (or via the **Open detail** button
-in the action bar). It shows the same playlist, attachments, details and
-comments, but in a full-page layout that is better suited to long
-investigations and to sharing the URL with co-workers.
+Every case also has its own page at `/cases/<id>`. Open it with **Open
+detail** on an expanded case, or by double-clicking a case in the overview.
+It shows the same media, status box, details and comments in a full-page
+layout that suits long investigations and sharing the URL with co-workers.
 
-{{< figure src="hub-cases-detail.png" alt="The dedicated case detail page with the Actions menu open in the top-right." caption="The dedicated case detail page. The Actions menu in the top-right gathers every case-wide operation: reopen, approve, reject, open sequence, generate/regenerate export, download, share and delete." class="stretch">}}
+{{< figure src="hub-cases-detail.png" alt="The case detail page with the Actions menu open in the top right." caption="The case detail page. The Actions menu in the top right gathers every case-wide operation." class="stretch">}}
 
-The page reuses the *Details* and *Comments* tabs from the inline view and
-adds an **Actions** menu in the top-right of the page header. The menu
-gathers every case-wide operation in one place:
+The page has:
 
-- **Reopen** / **Approve** / **Reject** — same status transitions as the
-  inline action bar.
-- **Open sequence** — only shown when the case was created from a
-  sequence.
-- **Generate export** / **Regenerate export** — same export-bundle
-  trigger as on the inline action bar, with the same *generating /
-  stale / fresh / failed* state machine.
-- **Download video** — downloads the latest generated `.zip` bundle
-  (only shown once an export has been produced).
-- **Share case** — opens the *Share case* modal described below.
-- **Delete** — removes the case. Note that on the detail page **Delete is
-  restricted to account admins and the account owner** — the case's
-  reporter cannot delete from here, only from the inline action bar.
+- a **Media** block with the player and status box, and **Media** and
+  **Attachments** tabs. A recording that could not be saved has a
+  **Retry** button on its row;
+- a **Details** block, with the [hand-over](#handing-a-case-over) control
+  for owners;
+- an **Activity** block with the comments.
+
+The **Actions** menu in the top right of the page header holds:
+
+- **Reopen case**, or **Approve case** and **Reject case**.
+- **Open sequence**: only when the case was created from a sequence.
+- **Redact video**: redacts what the player shows (see
+  [Versions and redaction](#versions-and-redaction)).
+- **Generate export**: opens the export selection (see
+  [Exporting a case](#exporting-a-case)). It reads *Generating export… N%*
+  while an export runs and *Export stuck — Retry* when the export stopped
+  responding.
+- **Download export**, or one entry per file and **Download all** when the
+  export is split. Only for users allowed to download recordings.
+- **Share case**: see [Sharing a case](#sharing-a-case).
+- **Run workflow**: see [Running a workflow on a case](#running-a-workflow-on-a-case).
+- **Delete case**: for users allowed to delete cases (see
+  [Who can see and change a case](#who-can-see-and-change-a-case)). Asks for
+  confirmation.
+
+## Saving recordings to the case
+
+Every recording that enters a case (when the case is created, when you add
+a recording, and when a redacted version finishes) is copied into the case's
+folder on the archive provider. Attachments are uploaded there directly.
+From then on, the case no longer depends on the recordings' own retention.
+
+The copy runs in the background, in the export worker:
+
+- A copy that fails is retried automatically, with growing pauses, up to
+  10 times.
+- A recording still on the camera's storage is requested from the camera,
+  and saved once the camera has uploaded it. After 24 hours without it, it
+  is reported as not saved.
+- A recording that was deleted before it could be copied cannot be
+  recovered.
+
+The status box shows the result as **Saved to case** with a *saved / total*
+badge, followed by what is left:
+
+| Message | Meaning | Action |
+| --- | --- | --- |
+| *Saving N recordings…* | Copies are in progress. | Wait. |
+| *Saving is taking longer than expected* | Copies have been pending for more than 15 minutes, for example because recordings are still on the camera's storage. | Wait, or check the archive storage. |
+| *N recordings couldn't be saved* | Copies failed after all retries. | **Retry** |
+| *N recordings aren't saved to this case* | Recordings were added before saving to the case existed. | **Save to case** |
+| *N recordings were deleted before they could be saved* | The recordings are gone. | None. |
+
+Each recording in the Media list shows its own state, such as *Saving to
+case*, *Waiting for the camera to upload*, *Not saved yet, retrying* or
+*Couldn't be saved to the case*. Saved recordings have no badge. Admins
+also see *Archive storage refused the upload* when the archive credentials
+or provider are wrong. **Retry** and **Save to case** need permission to
+update the case.
+
+## Versions and redaction
+
+A recording or video attachment can have several versions: the original and
+one per edit, such as *Redaction v1* or *Trim v1*. When a recording has more
+than one, its row shows a version badge and the **…** menu offers **Select
+version**.
+
+The selected version is what plays, what is downloaded, and what exports
+and shares include. Without a selection, the newest finished edit is used.
+Choosing the original keeps it selected.
+
+To redact from a case, use **Redact** in the **…** menu of a recording or a
+video attachment, or **Redact video** in the **Actions** menu. Every video
+attachment can be redacted, even if nothing was detected in it: draw the
+regions to redact and generate the video. Generating needs a redaction
+workflow. Without one, Hub says *No redaction workflow is configured*.
+
+## Running a workflow on a case
+
+**Run workflow** in the **Actions** menu opens a window to run a workflow
+over the case's media:
+
+1. Pick a **Workflow**. Only enabled workflows that run on cases are listed.
+2. Select the recordings and video attachments to process. The window starts
+   from the *Run workflow* selection in the toolbar. Edited versions cannot
+   be selected.
+3. Click **Run workflow**.
+
+Hub shows the progress in a notification and tells you when the results are
+ready. If a run takes long, refresh the case later. When a redaction or edit
+fails, the case keeps showing it in the status box and on the recording
+until you dismiss it or run it again.
 
 ## Exporting a case
 
-An **export** is a single downloadable `.zip` bundle containing the
-recordings and attachments of a case. Exports are built on demand by the
-**hub-pipeline-export** worker and stored on the Vault archive provider
-configured for the account, so they are available for download as long
-as the case itself exists.
+An **export** is a downloadable bundle of a case's recordings and
+attachments. Large exports are split into several `.zip` files, 2 GiB each
+by default. Every file opens on its own, with a playlist and a player. Exports
+are built by the **hub-pipeline-export** worker and stored in the case's
+folder on the archive provider.
 
 ### How an export is built
 
-Triggering an export from the UI doesn't build the bundle synchronously:
-Hub hands the work off to the **hub-pipeline-export** worker through the
-message broker; the worker streams the selected media from Vault into a
-temporary directory, compresses it, and uploads the resulting `.zip`
-back to Vault. The Hub UI tracks progress on the task record and reveals
-the **Download** action once a fresh bundle is available.
+Generating an export does not build the bundle right away. Hub queues a job
+on the message broker. The export worker picks it up, saves any recordings
+not yet saved to the case, collects the selected recordings and attachments,
+packages them into one or more `.zip` files, and uploads them to Vault. Hub
+shows each step and the progress on the case.
 
-{{< rete caption="How a case export is generated and delivered." alt="Architecture of the case export flow: Hub Frontend to Hub API to RabbitMQ to hub-pipeline-export, with MongoDB for task state and Vault for source media and the resulting .zip bundle." height="560" >}}
+{{< rete caption="How a case export is generated and delivered." alt="Architecture of the case export flow: Hub Frontend to Hub API to RabbitMQ to hub-pipeline-export, with MongoDB for task state and Vault for source media, the case folder and the resulting .zip files." height="560" >}}
 {
   "groups": [],
   "nodes": [
@@ -404,14 +550,14 @@ the **Download** action once a fresh bundle is available.
     { "id": "hubapi",   "kind": "hub",             "x": 320, "y":  60, "w": 240, "h": 130,
       "header": "API",      "title": "Hub API",       "subtitle": "REST + job dispatch" },
     { "id": "rabbit",   "kind": "amqp",            "x": 660, "y":  60, "w": 240, "h": 130,
-      "header": "AMQP",     "title": "RabbitMQ",      "subtitle": "kcloud-export-queue" },
+      "header": "AMQP",     "title": "RabbitMQ",      "subtitle": "Export and archive queues" },
     { "id": "exporter", "kind": "pipeline-export", "x": 1000, "y":  60, "w": 260, "h": 130,
       "header": "PIPELINE", "title": "Export worker", "subtitle": "hub-pipeline-export" },
 
     { "id": "mongo",    "kind": "storage",         "x": 460, "y": 380, "w": 240, "h": 130,
       "header": "DB",       "title": "MongoDB",       "subtitle": "task + case rows" },
     { "id": "vault",    "kind": "vault",           "x": 1000, "y": 380, "w": 260, "h": 130,
-      "header": "STORE",    "title": "Vault",         "subtitle": "Recordings + bundle" }
+      "header": "STORE",    "title": "Vault",         "subtitle": "Recordings, case folder, .zip files" }
   ],
   "connections": [
     { "from": "browser",  "to": "hubapi",   "fromSide": "right",  "toSide": "left", "label": "1. Generate" },
@@ -420,161 +566,214 @@ the **Download** action once a fresh bundle is available.
 
     { "from": "hubapi",   "to": "mongo",    "fromSide": "bottom", "toSide": "top",  "label": "Update status",   "kind": "dashed" },
     { "from": "exporter", "to": "mongo",    "fromSide": "bottom", "toSide": "top",  "label": "Read / write task", "kind": "dashed" },
-    { "from": "exporter", "to": "vault",    "fromSide": "bottom", "toSide": "top",  "label": "Fetch + upload .zip" }
+    { "from": "exporter", "to": "vault",    "fromSide": "bottom", "toSide": "top",  "label": "Copy to case + upload .zip" }
   ]
 }
 {{< /rete >}}
 
-The top row is the request path: the browser kicks off a job on
-`hub-api`, which enqueues it on RabbitMQ for the **hub-pipeline-export**
-worker to pick up. The bottom row is the data plane: `hub-api` only
-flips the task status in MongoDB, while the worker reads the current
-*Include in export* selection from MongoDB, streams the matching media
-out of Vault, compresses it locally, uploads the resulting `.zip` back
-to Vault and writes the new `compressed_url` onto the task. The UI then
-polls the task, flips from *Generating…* to *Fresh*, and reveals the
-**Download** action that streams the bundle straight from Vault.
+The top row is the request path: the browser asks `hub-api` for an export,
+and `hub-api` queues it on RabbitMQ for the export worker. The same worker
+also takes the archive queue, which saves recordings to the case as they
+enter it. The bottom row is the data plane. `hub-api` keeps the case and its
+status in MongoDB. The worker reads the export selection that was frozen
+when the export was requested, copies the media into the case folder in
+Vault, and uploads the `.zip` files. Then it records them on the case, and
+the UI offers the download.
 
-### Curating what goes into the bundle
+### Choosing what goes into the export
 
-Before triggering an export, use the **E** (*Include in export*)
-checkboxes in the playlist and attachments panel of the case to decide
-which items end up in the `.zip`:
+**Generate export** opens the **Export selection** window. It has
+**Media** and **Attachments** tabs with *n / m* counts, and **Select all ·
+Clear**. It starts from the *Export selection* in the toolbar. The window
+loads every recording of the case before you can confirm. Click **Generate
+export** to queue the export.
 
-- **Playlist E column** — each recording attached to the case can be
-  individually included or excluded.
-- **Attachments E column** — each uploaded file can be individually
-  included or excluded.
-- **Header checkbox** — toggles every row of the panel at once, which is
-  handy when you want to start from "all in" or "all out" and then
-  fine-tune.
+Exports follow the selected [version](#versions-and-redaction) of each
+recording, so you can export a redacted version instead of the original.
 
-Toggling any checkbox marks the case's export as *stale* (see *State
-machine* below), which re-enables the **Regenerate export** button so
-the next bundle reflects the new selection.
+A new case is exported automatically when it is created. Adding recordings
+later does not start a new export: the export is then marked *out of date*.
 
-> **Legacy cases:** cases created before per-row selection was introduced
-> show every **E** checkbox checked and disabled. Their export keeps the
-> previous "include everything" behaviour; no migration step is needed.
+### Export status
 
-### Triggering a build
+While an export runs, the status box shows a step counter and the current
+step (*Waiting to start*, *Collecting recordings*, *Saving recordings to the
+case*, *Preparing the download*). It also shows *Generating export…* with the
+percentage, and a progress bar.
 
-The export can be triggered from two equivalent places:
+| Status | Meaning |
+| --- | --- |
+| *Generating export…* | The export is running. |
+| *Export not responding* | The worker has not reported progress for 2 minutes. The **Actions** menu offers *Export stuck — Retry*, which asks for confirmation and restarts it. |
+| *Export failed* | The last export failed. The reason and what to do are shown below it. |
+| *Export out of date* | The case or its selection changed since the last export. The cases overview shows this too. |
+| *Export ready* | The export matches the current selection. *Export ready, N missing* means some recordings were unavailable and left out. |
 
-- The **Generate export** / **Regenerate export** button on the action
-  bar at the bottom of the inline expanded case.
-- The **Generate export** / **Regenerate export** entry in the
-  **Actions** menu on the dedicated case detail page (`/cases/<id>`).
+**Generate export** is disabled while an export runs and while it is ready.
+Recordings still on the camera's storage are added by a later export once
+they arrive; the status box counts them as *waiting for the camera's
+storage*.
 
-Both push a job to the hub-pipeline-export queue. The worker copies the
-selected recordings from the archive provider, packages them together
-with the selected attachments into a single `.zip`, uploads the bundle
-back to Vault, and updates the case so the **Download** button can serve
-it.
+When an export fails, Hub says why and what to do:
 
-### State machine
+| Message | What to do |
+| --- | --- |
+| *The recordings couldn't be fetched from storage. Contact your administrator.* | Fix the storage first; generating again only helps then. |
+| *The export couldn't be stored. Contact your administrator.* | Same. |
+| *The recordings couldn't be downloaded.* / *The attachments couldn't be downloaded.* / *The export couldn't be uploaded.* | Generate the export again. |
+| *There was nothing to export.* | **Check the selection**. |
+| *Something went wrong while building the export.* | Generate the export again; if it fails again, report it. |
 
-The export button label and enabled state track the case's current
-export status:
+Admins also see the technical error code.
 
-| State        | Label                       | Enabled | Meaning                                                              |
-|--------------|-----------------------------|:-------:|----------------------------------------------------------------------|
-| *none*       | Generate export             | ✓       | No bundle has ever been built for this case.                         |
-| *generating* | Generating export… *N* %    | ✗       | The worker is running; the percentage is live progress.              |
-| *fresh*      | Regenerate export           | ✗       | A bundle exists and matches the current selection — nothing to do.   |
-| *stale*      | Regenerate export           | ✓       | A bundle exists but the selection changed since the last run.        |
-| *failed*     | Retry export                | ✓       | The last attempt errored; clicking re-queues the job.                |
+### Downloading the export
 
-The state is shared between the inline view, the detail page and the
-status chip on the cases overview row, so a build kicked off from one
-surface is reflected everywhere.
+Once an export is ready, the **Actions** menu offers **Download export**.
+For an export split into several files, the menu lists each file (*Part 1 of
+3 · size · number of files*) and **Download all**. **Download all** opens a
+window that downloads the files one after another and shows how many are
+done. Downloading needs permission to download recordings.
 
-### Downloading the bundle
-
-Once a build has succeeded, both the inline action bar and the
-**Actions** menu show a **Download** entry that streams the latest
-bundle straight from Vault. The button is hidden until the first
-successful build completes. Regenerating an export overwrites the
-previously stored bundle, so the **Download** action always serves the
-freshest version that finished building.
+Each new export writes new files. The previous export stays downloadable
+while the new one is generated, and its files are removed 24 hours after
+they are replaced.
 
 ## Sharing a case
 
-The **Share case** action on the case detail page opens a modal that lets
-you invite external users (typically people without a Hub account, such as
-law-enforcement officers or insurance agents) to review the case via a
-time-limited link.
+**Share case**, in the **Actions** menu of an expanded case and of the case
+detail page, lets you invite people outside Hub to review the case through a
+time-limited link. This is typically for people without a Hub account, such
+as law-enforcement officers or insurance agents.
 
-{{< figure src="hub-cases-share.png" alt="The Share case modal with an email input, expiry selector and the list of existing shares." caption="The Share case modal lets you invite external reviewers to a case via a time-limited link, and revoke any existing shares." class="stretch">}}
+{{< figure src="hub-cases-share.png" alt="The Share case window with an email input, expiry selector and the list of active shares." caption="The Share case window lets you invite external reviewers to a case through a time-limited link, and remove active shares." class="stretch">}}
 
-To create a new share:
+The window has three tabs: **Details**, **Media** and **Attachments**. To
+create a share:
 
-1. Enter the **email address** of the person you want to give access to.
-2. Pick an **expiry** for the link — *1 hour*, *24 hours* or *7 days*.
-3. Use the **Media** and **Attachments** tabs at the top of the modal to
-   curate exactly which recordings and which attachments the recipient
-   will see. The two tabs mirror the *Include in share* (**S**)
-   checkboxes from the playlist and attachments panel, and let you
-   review the selection before sending the invite. A per-share snapshot
-   of the selection is stored on the share itself, so later changes to
-   the case selection do not retroactively affect already-issued links.
-4. Click **Send invite**. Hub generates a unique share link
-   (`/share/<token>`) and emails it to the recipient. After opening the
-   link, the recipient requests a one-time **verification code** from the
-   share page itself; Hub then sends that code in a separate email, and
-   entering it opens the case. The new share is added to the *Existing
-   shares* list below.
+1. On **Details**, enter the **email address** of the person you want to
+   invite.
+2. Pick an **expiry**: *1 hour*, *1 day* (the default) or *1 week*.
+3. On **Media** and **Attachments**, choose exactly which recordings and
+   files the recipient sees. The selection starts from the *Share case*
+   selection in the toolbar. For each recording you can also pick the
+   **version**, for example a redacted one instead of the original.
+4. Click **Send invite**. It is enabled once the email is valid and every
+   recording of the case has loaded. Hub emails a link (`/share/<token>`) to
+   the recipient.
 
-The *Existing shares* section lists every active invitation with the
-recipient's email and the expiry date. Clicking the trash icon on a row
-revokes that share immediately — the link and verification code can no
-longer be used to open the case.
+Each share keeps its own copy of the selection, so later changes to the
+case do not change links already sent.
 
-On the recipient's side, the shared page shows the curated playlist *and*
-an **Attachments** block listing every attachment included in the share,
-each with a one-click download link. The shared link only exposes the
-recordings and attachments included in the share's own selection
-snapshot.
+The recipient opens the link and clicks **Send verification code**. Hub
+emails a 6-character code, valid for 5 minutes, and entering it opens the
+case for 24 hours. The recipient can request a new code; after 5 wrong codes
+they must.
 
-> **Note:** Shared links only grant access to the case itself (recordings,
-> attachments, description). They do not give the recipient access to the
-> rest of your Hub account, and they require both the link and a
-> verification code — which the recipient requests from the share page and
-> receives in a separate email — to open the case.
+**Active shares** on the **Details** tab lists every share: the recipient,
+the expiry date and what it includes (for example *3 clips · all
+attachments*). The trash icon removes a share after you confirm. The link
+and code then no longer open the case.
+
+The recipient sees the case title, the selected recordings in a player with
+a playlist, the notes, labels and visibility, the selected attachments with
+a download link each, and the comments (read only). The names of the case's
+reporter and assignees are not shown.
+
+> **Note:** A shared link only opens the case itself. It gives no access to
+> the rest of your Hub account, and it needs both the link and a
+> verification code sent in a separate email.
+
+Sharing needs permission to share cases. A share can be removed by the user
+who created it, the case's reporter, and users allowed to manage the case's
+members.
+
+## Retention
+
+A case can carry an expiry date, shown in **Details** as *Expires &lt;date&gt;*.
+It is set when the case is created: the date picked in the case window, or
+otherwise today plus `kerberoshub.api.defaultTaskRetentionDays`. With the
+default of `0`, cases get no expiry date (*No expiry set*).
+`kerberoshub.api.casesMaxRetentionDays` caps the date; `0` means no cap.
+
+> **Note:** The expiry date shown on a case does not remove it yet. Cases
+> are removed by hub-cleanup, `kerberoshub.cleanup.defaultTaskRetentionDays`
+> days after they were created (never, with the default `0`). Keep this
+> value equal to `kerberoshub.api.defaultTaskRetentionDays`. Removing a case
+> removes it from Hub. The files in the case folder on the archive provider
+> follow the retention of the Vault archive account.
 
 ## Configuration
 
-To start using cases, some configuration needs to be enabled in Vault and Hub.
+To use cases, configure an archive storage provider in Vault and point Hub
+and the export worker to it.
 
 ### Create archive storage provider in Vault
 
-To use cases and the archiving process, an additional [storage provider](/docs/vault/providers) must be created in Vault.
+Cases need an additional [storage provider](/docs/vault/providers) in Vault
+for the case folders.
 
 {{< figure src="add-storage-provider.png" alt="Create a new storage provider for archiving in Vault." caption="Create a new storage provider for archiving in Vault." class="stretch">}}
 
-To set the archiving retention period, a new [Vault account](/docs/vault/accounts) must be created, since the retention period is defined at the account level. Recordings copied to the archive storage provider will inherit the retention period from this account.
+The retention period is set per Vault account, so create a dedicated
+[Vault account](/docs/vault/accounts) for the archive and assign the
+archive provider to it. Everything saved to a case inherits the retention of
+this account.
 
 {{< figure src="add-account.png" alt="Define a retention period in a new Vault account." caption="Define a retention period in a new Vault account." class="stretch">}}
 
 ### Define archive provider and account in Hub
 
-Now that your Vault instance is configured for archiving, you need to tell Hub where to archive recordings — which provider and account to use. Open the [`values.yaml`](https://github.com/kerberos-io/helm-charts/blob/main/charts/hub/values.yaml#L245-L256) and locate the `kerberosvault` section. Here you will find the `archive` property.
+Tell Hub which provider and account to use for archiving. In the Hub chart's
+[`values.yaml`](https://github.com/kerberos-io/helm-charts/blob/main/charts/hub/values.yaml),
+set the `archive` block under `kerberosvault`. Hub and the export worker
+both use it.
 
-    # We have a Vault component installed which contains all the
-    # recordings. Vault is queried to retrieve the recordings
-    # from the appropriate provider.
-    kerberosvault:
-    uri: "https://api.storage.yourdomain.com"
+```yaml
+kerberosvault:
+  uri: "https://api.vault.yourdomain.com"
+  provider: "a-provider"
+  accesskey: "xxx"
+  secretkey: "xxx"
+  # Everything saved to a case is copied to this provider, with the
+  # credentials of the archive Vault account and therefore its retention.
+  archive:
+    provider: "an-archive-provider"
     accesskey: "xxx"
     secretkey: "xxx"
-    provider: "a-provider"
+```
 
-    # Archiving is used when creating a case. The underlying recording of the case will be copied from its
-    # existing provider to the below archived provider. Separate credentials are used, as it makes possible to
-    # specify another retention period.
+When the archive settings are empty, nothing is saved to cases and the case
+shows no *Saved to case* line.
+
+### Export worker and saving to the case
+
+Saving recordings to the case needs export worker `v1.2.36` or later. Its
+settings are under `kerberospipeline.export.archive`:
+
+```yaml
+kerberospipeline:
+  export:
+    tag: "v1.2.36" # or later
     archive:
-        accesskey: "xxx"
-        secretkey: "xxx"
-        provider: "an-archive-provider"
+      # enabled: true      # unset means on; set to false only in an emergency
+      queue: "hub-archive-queue"
+      concurrency: 4       # recordings each worker copies at once
+      sweepInterval: "2m"  # how often pending recordings are sent again
+      sweepBatch: 100
+      resendAfter: "10m"
+      forwardWait: "24h"   # how long to wait for a camera to upload a recording
+      verifyOnStart: true  # test the archive at start-up; pause saving if it fails
+```
 
-Set the `accesskey` and `secretkey` of your newly created Vault account, and specify the name of the archive `provider`. Then apply the updated Helm chart.
+At start-up the worker writes a small test file to the archive. If that
+fails, or Vault stores it on another provider, the worker pauses saving to
+cases until a later test passes. Exports keep running.
+
+hub-api also stops queueing recordings when `ARCHIVE_ENABLED` is `false`.
+The chart does not set it for hub-api yet; add it to `kerberoshub.extraEnv`
+if you switch saving off. With saving off, an export still saves the
+recordings it exports to the case.
+
+Large exports are split into files of at most `EXPORT_MAX_ZIP_BYTES`
+(2 GiB by default; `0` means a single file). Set it in
+`kerberospipeline.export.extraEnv`.
