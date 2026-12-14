@@ -112,7 +112,7 @@ recordings), and the following fields:
 - **Retention date** *(optional)*: the date the case expires. When the
   deployment sets a default retention, the field starts filled with today
   plus that many days. When it sets a maximum retention, you cannot pick a
-  later date. See [Retention](#retention) for what the date does today.
+  later date. See [Retention](#retention).
 - **Notify assignees**: when enabled, the assignees you select below are
   notified when the case is created. Off by default.
 - **Keep this case private**: **on by default**. A private case is only
@@ -695,12 +695,9 @@ otherwise today plus `kerberoshub.api.defaultTaskRetentionDays`. With the
 default of `0`, cases get no expiry date (*No expiry set*).
 `kerberoshub.api.casesMaxRetentionDays` caps the date; `0` means no cap.
 
-> **Note:** The expiry date shown on a case does not remove it yet. Cases
-> are removed by hub-cleanup, `kerberoshub.cleanup.defaultTaskRetentionDays`
-> days after they were created (never, with the default `0`). Keep this
-> value equal to `kerberoshub.api.defaultTaskRetentionDays`. Removing a case
-> removes it from Hub. The files in the case folder on the archive provider
-> follow the retention of the Vault archive account.
+Set `kerberoshub.cleanup.defaultTaskRetentionDays` to the same value as
+`kerberoshub.api.defaultTaskRetentionDays`. The files in the case folder on
+the archive provider follow the retention of the Vault archive account.
 
 ## Configuration
 
@@ -768,11 +765,6 @@ kerberospipeline:
 At start-up the worker writes a small test file to the archive. If that
 fails, or Vault stores it on another provider, the worker pauses saving to
 cases until a later test passes. Exports keep running.
-
-hub-api also stops queueing recordings when `ARCHIVE_ENABLED` is `false`.
-The chart does not set it for hub-api yet; add it to `kerberoshub.extraEnv`
-if you switch saving off. With saving off, an export still saves the
-recordings it exports to the case.
 
 Large exports are split into files of at most `EXPORT_MAX_ZIP_BYTES`
 (2 GiB by default; `0` means a single file). Set it in
