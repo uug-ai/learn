@@ -8,6 +8,10 @@ Hands-on tutorials for [Hub](https://github.com/kerberos-io/hub) — the central
 
 ## Tutorials
 
+- [Connect Microsoft Entra ID](/tutorials/hub/connect-entra-id/) — let people sign in with their Microsoft work account, fill teams from Entra ID groups, and provision people with SCIM.
+- [Connect Okta](/tutorials/hub/connect-okta/) — let people sign in through Okta, fill teams from Okta groups, and provision people with SCIM.
+- [Connect Google Workspace](/tutorials/hub/connect-google-workspace/) — let people sign in with their Google work account, limited to your own organisation.
+- [Connect Keycloak](/tutorials/hub/connect-keycloak/) — let people sign in through your own Keycloak and fill teams from Keycloak groups.
 - [Connect your VMS to Claude](/tutorials/hub/connect-your-vms-to-claude/) — add a custom connector in Claude's web UI, supply a scoped access token through Request headers, and query cameras and recordings in a conversation.
 - [Connect Hub MCP to Claude Code](/tutorials/hub/connect-mcp-to-claude/) — configure an access-token authorization header, verify the connection, and use Claude to discover devices and search recordings.
 - [Apply MongoDB indexes with the CLI](/tutorials/hub/apply-mongodb-indexes/) — select a versioned contract, preview and apply missing indexes, then verify the result locally or with Kubernetes Jobs.
