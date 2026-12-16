@@ -54,7 +54,7 @@ Next to showing your recordings in a single overview, we provide the capability 
 
 Machine learning is a crucial part of the Kerberos Enterprise Suite. From Hub and Vault, you can trigger different machine learning models, and even bring your own.
 
-An out-of-the-box machine learning model that we apply is the YOLOv3 classification, which is part of the Hub pipeline; read more about it at the [GitHub repo](https://github.com/kerberos-io/hub-objecttracker). All recordings being uploaded to Vault will be processed by the model, and have a prediction and metadata as a result. That information is stored in the Hub application, and is used for features such as advanced search and notifications.
+Out of the box, the optional [classifier](/docs/hub/classifier/) runs YOLO object detection as part of the Hub pipeline. All recordings being uploaded to Vault will be processed by the model, and have a prediction and metadata as a result. That information is stored in the Hub application, and is used for features such as advanced search and notifications.
 
 Next to classifying and predicting objects, the model is also tracking the classified objects. By doing this we can label the recording with the object of interest. More information about the analytical capabilities of Hub can be [found on the analytics page](/docs/hub/analytics).
 
