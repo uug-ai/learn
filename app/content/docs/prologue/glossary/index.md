@@ -201,6 +201,9 @@ The words you'll meet across Agent, Factory, Vault and Hub, from A to Z. Each te
 
 ## S
 
+<span id="scim"></span>SCIM
+: A standard with which an identity provider, such as Entra ID or Okta, tells Hub about people and groups as they change. Hub uses it to bring people in, keep their teams current and suspend them when they leave. See also [SSO](#sso). [Read more](/docs/hub/identity-providers/#scim-provisioning).
+
 <span id="signed-url"></span>Signed URL
 : A temporary, time-limited link to a recording or other asset stored by Vault, obtained through the Vault API. [Read more](/docs/vault/api/signed-urls/).
 
@@ -208,7 +211,7 @@ The words you'll meet across Agent, Factory, Vault and Hub, from A to Z. Each te
 : A physical location with cameras, shown on the Hub map and optionally on [floor plans](#floor-plan). Agents are organised into sites and [groups](#group). [Read more](/docs/hub/maps/).
 
 <span id="sso"></span>SSO
-: Single sign-on. Hub supports it through OpenID Connect (OIDC), so users sign in with the identity provider your organisation already uses. [Read more](/docs/hub/sso/).
+: Single sign-on. Hub supports it through OpenID Connect (OIDC), so users sign in with the identity provider your organisation already uses. An organisation can [connect its own provider](/docs/hub/identity-providers/), or the deployer can configure [SSO domains](/docs/hub/sso/).
 
 <span id="stage"></span>Stage
 : A workflow stage: one step in a [workflow](#workflow), implemented as a microservice. Hub ships built-in stages, and you can add your own. [Read more](/docs/hub/workflows/stages/).
