@@ -6,17 +6,19 @@ author:
   name: 'Cedric Verstraeten'
   url: 'https://github.com/cedricve'
   avatar: 'https://github.com/cedricve.png?size=72'
+images: ['social.png']
 weight: 10
 toc: true
 product: 'Hub'
 level: 'Intermediate'
 duration: '20 min'
 tags: ['Kubernetes', 'Operator', 'GitOps', 'Sites', 'Groups']
+illustration: 'tutorial-hub-operator'
 ---
 
 {{< tutorial-byline >}}
 
-{{< tutorial-header alt="The video platform ecosystem: capture, storage, management and applications." >}}
+{{< tutorial-header alt="A SITE.YAML manifest is wired to an operator node on a Kubernetes cluster, which is wired to the Hub building, which lights a new pin on a map of sites." >}}
 
 When you manage many Hub accounts or many locations, clicking sites and groups together in the UI does not scale and leaves no record of who changed what. The open-source [operator](https://github.com/uug-ai/operator) lets you describe Hub **sites** and **groups** as Kubernetes resources instead. You write a manifest, commit it to your gitops repository, and the operator makes sure the site or group exists in Hub through the hub-api, keeps it as the manifest says, and deletes it when you remove the file.
 
@@ -86,7 +88,7 @@ Create a token the operator acts with. Give it the smallest set of scopes it nee
 
 Create a namespace for your Hub objects, and put the hub-api URL and the token in a Secret there. Keep the token out of Git: create the Secret with `kubectl`, Sealed Secrets or External Secrets.
 
-```sh
+```bash
 kubectl create namespace hub-objects
 
 read -r -s -p "Hub access token: " HUB_ACCESS_TOKEN; echo
@@ -177,14 +179,20 @@ gent   Gent       6b2387dd1d75fda2495fe5e3   True    5s
 
 ## Step 5: Change the site
 
-Change the manifest, for example the description and the color, and apply it again:
+Change the manifest, for example the description and the color. In `site-gent.yaml`:
 
-```sh
-kubectl -n hub-objects patch site gent --type merge \
-  -p '{"spec":{"description":"Head office and warehouse","color":"#d29922"}}'
+```yaml
+  description: Head office and warehouse
+  color: "#d29922"
 ```
 
-Within a second or two the site in Hub shows the new description and color. It is the same site, with the same id: the operator updates it in place.
+Apply it again:
+
+```sh
+kubectl apply -f site-gent.yaml
+```
+
+Within a second or two the site in Hub shows the new description and color. It is the same site, with the same id: the operator updates it in place. Always change the file, not the live resource: a `kubectl edit` or `kubectl patch` is undone the next time the file is applied or Argo CD syncs.
 
 Now try to change the description **in the Hub UI**. Within 10 minutes the operator puts back the description from the manifest. The manifest is the source of truth for the fields the operator owns. Devices you add to the site in Hub stay.
 
