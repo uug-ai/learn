@@ -41,6 +41,7 @@ You need:
 
 - A Kubernetes cluster (1.30 or later) and `kubectl` with rights to install CRDs and cluster roles.
 - An **owner** account in Hub. Only owners can create access tokens.
+- A Hub that offers the **Sites** and **Groups** scopes when you create an access token (`sites.*` and `groups.*`). Hubs updated before December 2026 do not offer them yet.
 - Outbound HTTPS from the cluster to your hub-api, for example `https://api.cloud.kerberos.io`.
 
 ## How it works
@@ -77,7 +78,7 @@ The image `ghcr.io/uug-ai/operator` is hardened (a static binary on an empty bas
 Create a token the operator acts with. Give it the smallest set of scopes it needs.
 
 1. Sign in to Hub as an **owner**, and switch to the workspace (project) the sites should belong to.
-2. Open **Profile > Access tokens** and create a token (see [Create an access token](/docs/hub/mcp/#create-an-access-token)).
+2. Open **Profile > Access tokens** and create a token (see [Create an access token](/docs/hub/mcp/#create-an-access-token) and [access token scopes](/docs/hub/roles/#scopes-you-can-grant)).
 3. Name it after where it is used, for example `operator (production gitops)`.
 4. Select these scopes, and nothing else:
    - `sites.read`, `sites.create`, `sites.update`, `sites.delete`
