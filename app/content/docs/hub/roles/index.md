@@ -162,7 +162,7 @@ Organisation permissions:
 | Area | Permissions |
 | --- | --- |
 | Organisation | `organisation.read`, `organisation.update` |
-| Members | `members.read`, `members.invite`, `members.update`, `members.remove` |
+| Members | `members.read`, `members.invite`, `members.update` (also suspend and resume members), `members.remove` |
 | Roles | `roles.read`, `roles.create`, `roles.update`, `roles.delete` |
 | Teams *(planned)* | `teams.read`, `teams.create`, `teams.update`, `teams.delete` |
 | Projects | `projects.create`, `projects.delete`, `projects.manageAccess` |
