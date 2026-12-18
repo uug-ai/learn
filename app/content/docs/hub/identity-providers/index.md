@@ -266,7 +266,7 @@ When exactly one ordinary account already has the address, it is linked instead 
 Once a person has joined through the connection, SCIM acts on them immediately:
 
 - **Deactivate** (`active: false`) suspends their membership, so all their access to the organisation ends at once. **Reactivating** lifts the suspension SCIM made. A suspension someone made in Hub stays: the provider does not lift it.
-- **Delete** (not every provider sends this: Okta only deactivates) removes them as removing a member in Hub does: their role assignments, their memberships of teams managed in Hub and of this connection's synced teams, and their link to the connection go. Their account stays, with no link; if Hub created it, it has no password either. Their membership is marked as closed by this connection, so another connection cannot bring them back.
+- **Delete** (not every provider sends this: Okta only deactivates) removes them as removing a member in Hub does: their role assignments, their memberships of teams managed in Hub and of this connection's synced teams, and their link to the connection go. Their account stays, with no link; if Hub created it, it has no password either. Their membership is marked as closed by this connection, so another connection cannot bring them back. The cases they report go to the organisation's primary owner, and they are taken off every case they are assigned to. A deactivation moves no cases, because it can be undone.
 - **Provisioned again** by the same connection, a removed person becomes a member again, active and with no role of their own, as on a first sign-in.
 - For someone who has not joined yet, deactivating or deleting withdraws the invitation the connection sent them.
 
