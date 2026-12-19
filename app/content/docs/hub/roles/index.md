@@ -163,7 +163,7 @@ Organisation permissions:
 | Area | Permissions |
 | --- | --- |
 | Organisation | `organisation.read`, `organisation.update` |
-| Members | `members.read`, `members.invite`, `members.update`, `members.remove` |
+| Members | `members.read`, `members.invite`, `members.update` (also suspend and resume members), `members.remove` |
 | Roles | `roles.read`, `roles.create`, `roles.update`, `roles.delete` |
 | Teams *(planned)* | `teams.read`, `teams.create`, `teams.update`, `teams.delete` |
 | Projects | `projects.create`, `projects.delete`, `projects.manageAccess` |
@@ -243,8 +243,10 @@ Hub offers these scopes for access tokens:
 | Cases | `cases.read`, `cases.create`, `cases.update`, `cases.share`, `cases.export`, `cases.runWorkflow`, `cases.delete` |
 | Workflows | `workflows.read`, `workflows.create`, `workflows.update`, `workflows.delete`, `workflow-runs.read`, `workflow-runs.create`, `workflow-runs.update` |
 | Channels | `channels.read`, `channels.create`, `channels.update`, `channels.delete` |
+| Sites | `sites.read`, `sites.create`, `sites.update`, `sites.delete` |
+| Groups | `groups.read`, `groups.create`, `groups.update`, `groups.delete` |
 
-Other areas, such as cameras, sites, groups, members and settings, cannot be reached with an access token today. Give a token only the scopes the integration needs: a token that reads recordings needs `media.read` and nothing else.
+Other areas, such as cameras, members and settings, cannot be reached with an access token today. Give a token only the scopes the integration needs: a token that reads recordings needs `media.read` and nothing else.
 
 ### Sessions and service tokens
 

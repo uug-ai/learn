@@ -3,7 +3,7 @@ title: "SSO"
 description: "Use your own Identity Provider through OpenID Connect (OIDC)"
 lead: "Use your own Identity Provider through OpenID Connect (OIDC)"
 date: 2020-10-06T08:49:31+00:00
-lastmod: 2026-10-29T17:26:00+00:00
+lastmod: 2026-12-16T16:00:00+00:00
 draft: false
 images: []
 menu:
@@ -14,7 +14,7 @@ toc: true
 podcast: hub-sso
 ---
 
-This guide covers the integration details for single sign-on (SSO) through OpenID Connect (OIDC). For an overview of all sign-in options, including passwords, authenticator-based 2FA, passkeys, and recovery, start with [Authentication](/docs/hub/authentication).
+This guide covers the integration details for deployment-wide single sign-on (SSO) through OpenID Connect (OIDC), configured by the deployer. To let an organisation connect its own identity provider, with people joining on their first sign-in, teams synced from its groups and SCIM provisioning, see [Identity providers and SCIM](/docs/hub/identity-providers). For an overview of all sign-in options, including passwords, authenticator-based 2FA, passkeys, and recovery, start with [Authentication](/docs/hub/authentication).
 
 Hub supports multiple users with access controlled by [organisations, projects](/docs/hub/organisations), and [roles](/docs/hub/roles). Local sign-in uses a username or email address and a Hub password. OIDC delegates authentication to an external identity provider so users can use their centrally managed identity rather than another application-specific password.
 
@@ -44,6 +44,18 @@ Once authenticated with the OIDC provider, you are redirected back to the config
 The identity provider manages the password and MFA policy for OIDC sign-in. Hub's local 2FA challenge and **force MFA** enrolment apply to password sign-in, not this OIDC flow. An existing local Hub password is not removed by configuring SSO; it is also still required when adding or removing Hub passkeys.
 
 {{< figure src="sso-kerberos-hub.gif" alt="Example of how SSO works with Hub." caption="Example of how SSO works with Hub." class="stretch">}}
+
+## Which kind of SSO do I need?
+
+| | SSO domains (this page) | [Organisation identity provider](/docs/hub/identity-providers) |
+| --- | --- | --- |
+| **Set up by** | The deployer, in the Helm chart or the database | An organisation's owner, in Hub |
+| **People reach it by** | The domain of their email address | The organisation's sign-in link |
+| **Someone without a Hub account** | Cannot sign in | Can join on their first sign-in, if the owner allows it |
+| **Teams and SCIM** | No | Yes |
+| **Embedding Hub in another application (chaining)** | Yes | No |
+
+For a new setup of an organisation's own people, choose the organisation identity provider. There are tutorials for [Microsoft Entra ID](/tutorials/hub/connect-entra-id/), [Okta](/tutorials/hub/connect-okta/), [Google Workspace](/tutorials/hub/connect-google-workspace/) and [Keycloak](/tutorials/hub/connect-keycloak/).
 
 ## Configuration
 
