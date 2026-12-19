@@ -149,19 +149,21 @@ spacing unit and a 4px radius.
 ### Brand studios
 
 The [Branding](https://design.uug.ai/branding) page embeds three studios. Each
-runs in the browser and downloads a ready-to-use PNG or signature, so nobody
-needs a design tool for everyday brand assets.
+runs in the browser: the logo and banner studios download a ready-to-use PNG,
+and the signature studio copies the signature (or its HTML) to paste into your
+mail client, so nobody needs a design tool for everyday brand assets.
 
 | Studio | Use it for | Output |
 | --- | --- | --- |
 | [Logo Studio](https://design.uug.ai/brand/logo.html) | Avatars and profile pictures | The wordmark in six appearances (white or midnight with a brand ring, classic, and three banner backgrounds), as a circle, full square or rounded square, at 400 to 2048px |
 | [Social Banner Studio](https://design.uug.ai/brand/banner.html) | LinkedIn and YouTube covers | The website hero (dotted world map, orbit lines, location cards) at 4200 x 700, 1584 x 396 or 2560 x 1440, with your own headline |
-| [Email Signature Studio](https://design.uug.ai/brand/signature.html) | Everyone's email signature | The globe mark with your name, role, tagline and contact details |
+| [Email Signature Studio](https://design.uug.ai/brand/signature.html) | Everyone's email signature | The globe mark with your name, role, tagline and contact details, copied as a signature or as HTML |
 
 The signature uses Arial instead of Outfit and Inter, because most mail clients
 cannot load web fonts, and keeps the brand colours inside the globe mark.
-Ready-made press images (a 1024px logo and a 4200 x 700 banner) are at
-`https://design.uug.ai/brand/press/` for directories and partners.
+Ready-made press images for directories and partners have stable URLs: the
+[1024px logo](https://design.uug.ai/brand/press/uug-logo-1024.png) and the
+[4200 x 700 banner](https://design.uug.ai/brand/press/uug-banner-4200x700.png).
 
 ## Components
 
@@ -269,7 +271,7 @@ then move to the products.
 A few components are not only a reference but the implementation itself:
 the **control bar**, **tooltip**, **KPI tile** and **retention input**. Each
 is a plain `.jsx`, a `.d.ts` and a `.css` file with no dependency beyond
-React, so Factory, Vault and Agent take them as they are. A sync script copies
+React 16.8 and react-dom, so Factory, Vault and Agent take them as they are. A sync script copies
 them into each app and a check fails when an app's copy drifts. Change them in
 uug-ai/design, never in the app's copy.
 
