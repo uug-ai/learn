@@ -329,7 +329,7 @@ A domain is **verified** for a connection when Hub may take the provider's word 
 Domains are verified in one of two ways:
 
 - **By the deployment.** A self-hosted deployment whose deployer creates every organisation can list its domains. The **Automatic** option in the Provisioning panel then lists the domains. This is the only source that enables **Automatic**.
-- **By Microsoft Entra ID, per sign-in.** A token from an Entra ID issuer with the optional claim `xms_edov` set to true says the email's domain is DNS-verified in that tenant. This skips the email proof for that sign-in only. SCIM requests carry no such proof, so it does not enable **Automatic**.
+- **By Microsoft Entra ID, per sign-in.** A token from an Entra ID issuer with the optional claim `xms_edov` set to true says the email's domain is DNS-verified in that tenant. Hub uses it only when the connection reads the address from the standard `email` claim (the default): `xms_edov` says nothing about other claims, such as `upn`. This skips the email proof for that sign-in only. SCIM requests carry no such proof, so it does not enable **Automatic**.
 
 Hub's cloud verifies no domains, so connections there offer **On demand** only.
 
