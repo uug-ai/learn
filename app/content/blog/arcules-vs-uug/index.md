@@ -14,6 +14,7 @@ header: 'header-art.svg'
 artworkAlt: 'Milestone Arcules versus UUG, with the official Milestone and UUG wordmarks on black.'
 toc: true
 aliases:
+  - /blog/arcules-vs-augment-vision/
   - /tutorials/hub/arcules-vs-augment-vision/
 ---
 

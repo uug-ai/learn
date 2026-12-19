@@ -30,7 +30,7 @@ for (const comparison of comparisons) {
 </svg>
 `;
 
-  const bundle = path.join(root, `app/content/blog/${comparison.slug}-vs-augment-vision`);
+  const bundle = path.join(root, `app/content/blog/${comparison.slug}-vs-uug`);
   const header = path.join(bundle, 'header-art.svg');
   await writeFile(`${header}.tmp`, artwork);
   await rename(`${header}.tmp`, header);

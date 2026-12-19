@@ -13,6 +13,8 @@ tags: ['Architecture', 'VSaaS', 'Video management']
 header: 'header-art.svg'
 artworkAlt: 'Avigilon Alta versus UUG, with the official Avigilon and UUG wordmarks on black.'
 toc: true
+aliases:
+  - /blog/avigilon-alta-vs-augment-vision/
 ---
 
 The choice between a cloud video service and a modular video stack is rarely about whether either can show a live camera. The more useful questions are how existing cameras connect, where recordings and backups live, how events reach other applications, and who owns the operating work.
@@ -261,7 +263,7 @@ The storage requirement alone may not decide the outcome, because Alta documents
 
 There is no need to invent a universal winner. The defensible choice is the one whose camera support, operator experience, data paths, integration contracts and commercial responsibilities match the actual deployment.
 
-This comparison does not imply a native Alta-to-Hub connector, automatic recording migration or round-trip analytics integration. For another managed-service perspective, see [Milestone Arcules vs UUG](/blog/arcules-vs-augment-vision/).
+This comparison does not imply a native Alta-to-Hub connector, automatic recording migration or round-trip analytics integration. For another managed-service perspective, see [Milestone Arcules vs UUG](/blog/arcules-vs-uug/).
 
 ## Sources and scope
 

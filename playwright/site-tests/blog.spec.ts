@@ -2,10 +2,14 @@ import { test, expect } from '@playwright/test';
 import sharp from 'sharp';
 import { textContrast } from './utils/contrast';
 
-const article = '/blog/arcules-vs-augment-vision/';
+const article = '/blog/arcules-vs-uug/';
 const legacy = '/tutorials/hub/arcules-vs-augment-vision/';
 const title = 'Milestone Arcules vs UUG: managed simplicity or architectural control?';
-const altaArticle = '/blog/avigilon-alta-vs-augment-vision/';
+const altaArticle = '/blog/avigilon-alta-vs-uug/';
+const formerSlugs = [
+  { from: '/blog/arcules-vs-augment-vision/', to: article },
+  { from: '/blog/avigilon-alta-vs-augment-vision/', to: altaArticle },
+];
 const altaTitle = 'Avigilon Alta vs UUG: cloud video service or composable stack?';
 const securityArticle = '/blog/zero-known-cves/';
 const securityTitle = 'No ignore file: how UUG ships video software with zero known CVEs';
@@ -286,6 +290,20 @@ test('blog comparison is editorial, preserves the old URL and leaves the tutoria
   const sitemap = await (await request.get('/sitemap.xml')).text();
   expect(sitemap).toContain(`${article}</loc>`);
   expect(sitemap).not.toContain(`${legacy}</loc>`);
+});
+
+test('former comparison slugs redirect to the renamed articles and keep their social images', async ({ page, request }) => {
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  for (const { from, to } of formerSlugs) {
+    const alias = await request.get(from);
+    expect(alias.status(), from).toBe(200);
+    expect(await alias.text(), from).toContain(`content="0; url=${to}"`);
+    await page.goto(from, { waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(new RegExp(`${to}$`));
+    expect((await request.get(`${from}social.png`)).status(), from).toBe(200);
+    expect(sitemap).toContain(`${to}</loc>`);
+    expect(sitemap).not.toContain(`${from}</loc>`);
+  }
 });
 
 test('blog article keeps page overview controls and internal links working', async ({ page, request }) => {
