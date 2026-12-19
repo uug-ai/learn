@@ -43,7 +43,7 @@ While signed in, open **Profile > Change password**, enter your current password
 
 On the local login form, select **Forgot password**, enter the account's email address, and submit the request. Hub emails a newly generated password; this is not a reset-link flow. Sign in with the emailed password, complete 2FA if enabled, and then choose a new password in your profile.
 
-The deployment must have working outgoing email. A password reset does **not** disable 2FA. For an SSO password problem, use the identity provider's recovery process instead.
+The deployment must have working outgoing email. A password reset does **not** disable 2FA. For an SSO password problem, use the identity provider's recovery process instead. In an organisation that [requires sign-in through its identity provider](/docs/hub/identity-providers/#require-sign-in-through-the-identity-provider), a new password does not give its linked members access to that organisation: they sign in through the provider.
 
 ## Two-factor authentication (2FA)
 

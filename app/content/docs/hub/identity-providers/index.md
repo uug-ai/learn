@@ -3,7 +3,7 @@ title: "Identity providers and SCIM"
 description: "Connect your organisation's own identity provider: sign-in through it, teams synced from its groups, and SCIM provisioning."
 lead: "Let your people sign in through your organisation's identity provider, keep teams in step with its groups, and provision and offboard people with SCIM."
 date: 2026-12-08T09:00:00+00:00
-lastmod: 2026-12-16T16:00:00+00:00
+lastmod: 2026-12-18T12:00:00+00:00
 draft: false
 images: []
 menu:
@@ -139,6 +139,20 @@ If several Hub accounts share the address, Hub does not choose: the person signs
 - **Two-factor authentication.** Hub does not ask for its own authenticator code: the provider authenticated the person. Set MFA and conditional access at the provider.
 - **The session stays in the organisation.** A session started through a connection is bound to the connection's organisation. Switching to another organisation shows **Sign in again**, and the person signs in with that organisation's own method. Password and passkey sessions are not bound. This way, an organisation's provider can reach only what its people hold in that organisation.
 
+### Require sign-in through the identity provider
+
+A member who joined through a connection can still have a Hub password or passkey, for example after using **Forgot password**. A session started that way skips the provider's MFA and conditional access, and still works when the provider has blocked the person but SCIM has not deactivated them yet. To close that path, an owner turns on **Require sign-in through the identity provider** in **Organisation settings > Identity provider**. It needs at least one enabled connection.
+
+With it on:
+
+- **Linked members sign in through the provider.** A member linked to one of the organisation's enabled connections works in the organisation only in a session started through one of them. In a password or passkey session, Hub shows that the organisation requires its identity provider, with a button to its sign-in page, and refuses everything else in the organisation. Their [access tokens](/docs/hub/roles/#access-tokens) stop working there too.
+- **Owners are exempt.** An owner can always get in, also when the provider fails. Keep at least one owner who can sign in with a password or passkey.
+- **Only linked members.** Members who never signed in through a connection, such as people invited by email, are not affected.
+- **Only this organisation.** The person's account, profile and other organisations work as before. Password sign-in and **Forgot password** keep working for the account; the policy applies when the session reaches this organisation.
+- **Disabled connections do not count.** A member linked only to disabled connections is not held to the policy, so disabling a connection does not lock its people out of the organisation.
+
+Turning the setting off lets linked members use their password or passkey sessions again.
+
 ## Synced teams
 
 A synced team takes its members from a group at the identity provider. You decide in Hub what the team can do.
@@ -252,11 +266,21 @@ When exactly one ordinary account already has the address, it is linked instead 
 Once a person has joined through the connection, SCIM acts on them immediately:
 
 - **Deactivate** (`active: false`) suspends their membership, so all their access to the organisation ends at once. **Reactivating** lifts the suspension SCIM made. A suspension someone made in Hub stays: the provider does not lift it.
-- **Delete** (not every provider sends this: Okta only deactivates) removes them as removing a member in Hub does: their role assignments, their memberships of teams managed in Hub and of this connection's synced teams, and their link to the connection go. Their account stays, with no link; if Hub created it, it has no password either. Their membership is marked as closed by this connection, so another connection cannot bring them back.
+- **Delete** (not every provider sends this: Okta only deactivates) removes them as removing a member in Hub does: their role assignments, their memberships of teams managed in Hub and of this connection's synced teams, and their link to the connection go. Their account stays, with no link; if Hub created it, it has no password either. Their membership is marked as closed by this connection, so another connection cannot bring them back. The cases they report go to the organisation's primary owner, and they are taken off every case they are assigned to. A deactivation moves no cases, because it can be undone.
 - **Provisioned again** by the same connection, a removed person becomes a member again, active and with no role of their own, as on a first sign-in.
 - For someone who has not joined yet, deactivating or deleting withdraws the invitation the connection sent them.
 
 SCIM never deactivates or deletes the organisation's **primary owner** or its **last active owner**. The provider receives `409 Conflict` and nothing changes. SCIM never takes over an existing account, and never creates teams or role assignments.
+
+### Suspending and removing people in Hub
+
+In **Organisation settings > Members**, a member with the `members.update` permission can **Suspend** another member and **Resume** them later:
+
+- **Suspend** keeps the membership but ends the person's access to the organisation at their next request, in every session and access token. Sign-in through the organisation's connections is refused. The provider's SCIM does not lift a suspension made in Hub, also when it reactivates the person.
+- **Resume** lifts a suspension made in Hub. When the provider has deactivated the person, **Resume** is refused: reactivate them at the provider instead, which lifts the suspension SCIM made.
+- The rules of removing apply: nobody suspends themselves, only owners suspend an owner or a member holding an owner-only permission, and the primary owner and the last active owner cannot be suspended.
+
+**Removing** a member whom an identity provider manages, because they joined or were provisioned through one of the organisation's connections, keeps their membership as removed instead of deleting it. The provider's next SCIM update or sign-in does not bring them back; only a new invitation from Hub does. To stop the provider from listing the person at all, also unassign them at the provider. Removing anyone else deletes their membership as before.
 
 ### Groups and synced teams
 
@@ -365,6 +389,8 @@ Start with **More > Test sign-in** on the connection: it names the step that fai
 | "No account uses this email. Ask the organisation for an invitation." | **Let new people join on sign-in** is off, and SCIM does not list the person. Invite them, assign them in the provider's SCIM application, or turn the setting on. |
 | "Your identity provider identified you differently from how it provisioned you" | The SCIM `externalId` is not the subject claim's value. See [externalId must match the subject](#externalid-must-match-the-subject). |
 | "Your membership of this organisation is suspended or was removed." | The provider deactivated the person, or someone suspended or removed them in Hub. The Provisioning panel shows which. |
+| After signing in with a password, Hub says the organisation requires its identity provider | **Require sign-in through the identity provider** is on and the person is linked to one of its connections. Sign in through the organisation's sign-in link. See [Require sign-in through the identity provider](#require-sign-in-through-the-identity-provider). |
+| **Resume** is refused: "The identity provider deactivated this person; reactivate them there" | The provider has the person deactivated. Reactivate them at the provider. |
 | "This organisation has reached its member limit." | Your plan takes no more members. |
 | "Sign in again" when switching organisation | The session was started through an identity provider and stays in its organisation. Sign in to the other organisation with its own method. |
 | Someone signed in but sees nothing | Joining gives no access by itself. Put the person in a group with a synced team, or assign a role in Hub. |
