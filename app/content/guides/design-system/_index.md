@@ -41,7 +41,7 @@ from it. This page explains what is in the system and how to use it.
 | Components | Storybook, **Components** | Hub's reusable widgets as React and CSS, in light and dark |
 | Areas | Storybook, **Areas** | Whole screen sections: sign in, onboarding, account activation and platform setup |
 | V2 | Storybook, **V2** | The next Hub design: foundations, components and full screens, each beside today's version |
-| Emails | Storybook, **Emails** | Every email we send customers, in HTML and plain text |
+| Emails | Storybook, **Emails** | Redesigned customer email templates, in HTML and plain text |
 | Illustrations | Storybook, **Components / Illustrations** | Isometric line-art figures, rendered as plain SVG |
 | Draw | [Draw](https://design.uug.ai/draw), Storybook, **Draw** | Architecture templates and building blocks for [Draw](https://draw.uug.ai/) |
 | Catalog | `/catalog/` and `/llms.txt` | Every element above, one line each, with props, states, classes and source links |
@@ -275,13 +275,20 @@ uug-ai/design, never in the app's copy.
 
 ## Emails
 
-**Emails** in Storybook shows every email we send customers: the license
-emails, and the Hub emails for welcome, password reset, new logins,
-detections, camera status, usage, sharing and tasks. **Emails / Overview**
-shows them side by side.
+**Emails** in Storybook holds the redesigned templates for our customer
+emails: the license emails, and the Hub emails for welcome, password reset,
+new logins, detections, camera status, usage, sharing, tasks and
+invitations. **Emails / Overview** shows them side by side.
+
+These are the designs the services will move to, not what they send today.
+The services still send their current templates. A few are new and not sent
+by any service yet: the license reminder before expiry and the expired
+notice (hub-license only sends the issued license email), and the warnings
+at 50% and 75% of the daily upload limit.
 
 All of them share one layout: a card with a category colour (License,
-Account, Security, Detection, Camera status, Usage, Sharing or Tasks) on its
+Account, Security, Detection, Camera status, Usage, Sharing, Tasks or
+Members) on its
 top edge, label and button, and a 16:9 isometric spot illustration, so the
 purpose of an email is clear before its text is read. The markup is
 table-based with inline styles, so it renders in mail clients.
