@@ -129,8 +129,10 @@ social preview. `article-seo.html` shares article/breadcrumb metadata with
 tutorials while retaining their required-image validation; blog articles emit
 BlogPosting metadata and support the existing authors list.
 
-The Arcules comparison lives at `/blog/arcules-vs-augment-vision/`. Its former
-tutorial URL is a Hugo alias, and the original social-image URL is retained under
+The Arcules comparison lives at `/blog/arcules-vs-uug/`. Its former URLs,
+`/blog/arcules-vs-augment-vision/` and the original tutorial URL, are Hugo
+aliases, and the original social-image URLs are retained under
+`app/static/blog/arcules-vs-augment-vision/` and
 `app/static/tutorials/hub/arcules-vs-augment-vision/` for previously shared links.
 The comparison is an intentional exception to general editorial naming rules.
 It is a sourced, first-party comparison, not a setup tutorial or benchmark.
@@ -147,7 +149,9 @@ social preview with `node scripts/generate-comparison-headers.mjs` in
 storage choices and a WAN outage; keep their deployment-specific captions and
 editable Draw payloads intact.
 
-The matching Alta comparison is `/blog/avigilon-alta-vs-augment-vision/`. It
+The matching Alta comparison is `/blog/avigilon-alta-vs-uug/`; its former
+`/blog/avigilon-alta-vs-augment-vision/` URL is a Hugo alias, with its social
+image retained under `app/static/blog/avigilon-alta-vs-augment-vision/`. It
 focuses on Alta Video, not Alta Access or Avigilon Unity, and explicitly covers
 Alta's external S3-compatible storage, licensed CIFS backup, APIs and export
 verification. Its three editable diagrams explain camera paths, recording and
@@ -160,8 +164,9 @@ generator regenerates both articles' self-contained page-bundle headers and
 social previews. Both comparisons are intentional editorial-naming exceptions.
 
 Use **UUG** as the platform name in comparison titles, prose, diagrams and
-artwork descriptions. Keep the published `*-vs-augment-vision` URL slugs unchanged
-for compatibility with existing links.
+artwork descriptions, and `*-vs-uug` for comparison URL slugs. Keep the
+`*-vs-augment-vision` aliases and static social images so existing links still
+resolve.
 
 Comparison body imagery must show real application screens, not marketing
 composites or generated interfaces. The page-bundle `arcules-views.webp` comes
