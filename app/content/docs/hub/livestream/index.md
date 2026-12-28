@@ -102,11 +102,11 @@ of the UI (camera name, controls, badges) stays in place.
 }
 {{< /rete >}}
 
-All three paths share one rule: the camera network never needs an
+Every path shares one rule: the camera network never needs an
 inbound port. The Agent only ever makes outbound connections — to the
-MQTT broker, to its WebRTC peer (or the TURN relay) and to the Hub API —
-so Live view works behind NAT and restrictive firewalls. Each mechanism
-is broken down below.
+MQTT broker, to its WebRTC peer (or the TURN relay), to the Hub API and
+to the MoQ relay — so Live view works behind NAT and restrictive
+firewalls. Each mechanism is broken down below.
 
 ### Preview — MQTT snapshots
 
