@@ -3,10 +3,10 @@ title: "Live view"
 description: "Watch your devices in real time from the Hub."
 lead: "Watch your devices in real time from the Hub."
 date: 2020-10-06T08:49:31+00:00
-lastmod: 2020-10-06T08:49:31+00:00
+lastmod: 2026-12-28T00:00:00+00:00
 draft: false
 images: []
-tags: [Live view]
+tags: [Live view, MoQ]
 menu:
   hub:
     parent: "hub"
@@ -53,6 +53,13 @@ mode you pick selects how the video reaches the browser:
   HTTPS. There is no peer-to-peer connection, no UDP and no STUN/TURN,
   so it works through even the strictest proxies — at the cost of a few
   seconds of extra latency compared with WebRTC.
+- **Live — MoQ** *(low-latency and scalable).* The full-resolution video
+  is published once to a Media-over-QUIC relay, which fans it out to every
+  viewer over QUIC (HTTP/3). It approaches WebRTC's latency while scaling
+  like HLS, and — unlike WebRTC — needs no STUN/TURN. Access to private
+  cameras is gated by short-lived viewer tokens; see
+  [Live over MoQ](#live-over-moq) below and the dedicated
+  [MoQ streaming](/docs/hub/moq/) page for the full security model.
 
 Which transport backs the **Live** mode by default is a deployment-wide
 choice: an administrator sets it once on the hub-frontend (see
@@ -62,11 +69,11 @@ toggle itself behaves identically either way — when you flip a tile from
 Preview to Live, only the underlying stream component changes; the rest
 of the UI (camera name, controls, badges) stays in place.
 
-{{< rete caption="The building blocks behind Live view. The Agent publishes to the MQTT broker, streams live media over WebRTC (with TURN as a relay fallback) or HLS, and the browser frontend plays back whichever transport the deployment is configured for." alt="Building-block overview of Live view: the Agent feeds the MQTT broker, WebRTC, TURN and HLS, all consumed by the browser frontend" height="600" >}}
+{{< rete caption="The building blocks behind Live view. The Agent publishes to the MQTT broker, streams live media over WebRTC (with TURN as a relay fallback) or HLS, or publishes to a MoQ relay that fans it out over QUIC, and the browser frontend plays back whichever transport the deployment is configured for." alt="Building-block overview of Live view: the Agent feeds the MQTT broker, WebRTC, TURN, HLS and a MoQ relay, all consumed by the browser frontend" height="760" >}}
 {
   "groups": [],
   "nodes": [
-    { "id": "agent",    "kind": "agent",    "x":  40, "y": 255, "w": 200, "h": 120,
+    { "id": "agent",    "kind": "agent",    "x":  40, "y": 320, "w": 200, "h": 120,
       "header": "AGENT", "title": "Agent", "subtitle": "Capture & publish" },
     { "id": "mqtt",     "kind": "mqtt",     "x": 460, "y":  40, "w": 200, "h": 100,
       "header": "MQTT", "title": "MQTT broker", "subtitle": "Signalling" },
@@ -76,17 +83,21 @@ of the UI (camera name, controls, badges) stays in place.
       "header": "TURN", "title": "STUN / TURN", "subtitle": "Relay fallback" },
     { "id": "hls",      "kind": "hls",      "x": 460, "y": 490, "w": 200, "h": 100,
       "header": "HLS", "title": "HLS", "subtitle": "HTTPS segments" },
-    { "id": "frontend", "kind": "frontend", "x": 880, "y": 255, "w": 200, "h": 120,
+    { "id": "moq",      "kind": "moq",      "x": 460, "y": 640, "w": 200, "h": 100,
+      "header": "MOQ", "title": "MoQ relay", "subtitle": "QUIC fan-out" },
+    { "id": "frontend", "kind": "frontend", "x": 880, "y": 320, "w": 200, "h": 120,
       "header": "FRONTEND", "title": "Browser app", "subtitle": "Live view UI" }
   ],
   "connections": [
     { "from": "agent",  "to": "mqtt",     "fromSide": "top",    "toSide": "left" },
     { "from": "agent",  "to": "webrtc",   "fromSide": "right",  "toSide": "left" },
     { "from": "agent",  "to": "hls",      "fromSide": "bottom", "toSide": "left" },
+    { "from": "agent",  "to": "moq",      "fromSide": "bottom", "toSide": "left" },
     { "from": "webrtc", "to": "turn",     "fromSide": "bottom", "toSide": "top" },
     { "from": "mqtt",   "to": "frontend", "fromSide": "right",  "toSide": "top" },
     { "from": "webrtc", "to": "frontend", "fromSide": "right",  "toSide": "left" },
-    { "from": "hls",    "to": "frontend", "fromSide": "right",  "toSide": "bottom" }
+    { "from": "hls",    "to": "frontend", "fromSide": "right",  "toSide": "bottom" },
+    { "from": "moq",    "to": "frontend", "fromSide": "right",  "toSide": "bottom" }
   ]
 }
 {{< /rete >}}
@@ -258,6 +269,29 @@ and the status badges — works identically.
 Hub, Agent and network configuration, and
 [Choose a live-stream transport](/tutorials/hub/moq-vs-hls-vs-webrtc/)
 compares HLS with WebRTC and MoQ.
+
+### Live over MoQ
+
+**Media over QUIC (MoQ)** is a newer Live transport that aims for
+WebRTC-class latency with HLS-class scalability. Instead of negotiating a
+peer-to-peer session or pulling rolling HTTPS segments, the Agent publishes
+its live video once as a **broadcast** to a **MoQ relay**, and every browser
+that wants to watch **subscribes** to that broadcast from the relay. The
+relay fans a single published stream out to all viewers, so a camera is
+encoded and uploaded once no matter how many people watch it. Like the other
+transports, MoQ needs no inbound port on the camera network, and — unlike
+WebRTC — no STUN/TURN.
+
+Because the relay is a shared endpoint that browsers connect to directly,
+access is enforced at the relay. Public demo cameras are exposed through a
+narrow anonymous allow-list, while a **private** camera is watchable only
+with a short-lived, device-scoped viewer token that the Hub mints after
+checking the viewer's Live view permission — the relay verifies the token
+against its public key and admits only that one camera. MoQ is enabled per
+deployment with `kerberoshub.frontend.features.liveview.moqEnabled`.
+
+For the full media path, the token-based security model, configuration and
+troubleshooting, see the dedicated **[MoQ streaming](/docs/hub/moq/)** page.
 
 ## Filtering and searching
 
