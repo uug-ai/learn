@@ -87,6 +87,8 @@ params:
     displayTitle: true
     displayLogo: false
     brandText: UUG
+    brandLink: https://uug.ai/
+    sectionText: LEARN
     logo:
       path: android-chrome-192x192.png
       dark: android-chrome-192x192.png

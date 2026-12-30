@@ -1,6 +1,7 @@
-{{- $logoLink := .Site.Params.navbar.logo.link | default .Site.Home.RelPermalink -}}
-{{- $brandText := .Site.Params.navbar.brandText | default .Site.Title | default "Learn" -}}
-
-<a class="learn-topbar-brand" href="{{ $logoLink }}">
-  <span class="learn-topbar-brand-text" title="{{ $brandText }}">{{- $brandText -}}</span>
-</a>
+{{- /* Two links, as on next.uug.ai and design.uug.ai: UUG goes to uug.ai, LEARN to the home page. */ -}}
+{{- $navbar := .Site.Params.navbar -}}
+<div class="learn-topbar-brand">
+  <a href="{{ $navbar.brandLink }}" aria-label="UUG website">{{ $navbar.brandText }}</a>
+  <span class="learn-topbar-brand-rule"></span>
+  <a href="{{ $navbar.logo.link | default .Site.Home.RelPermalink }}" aria-label="Learn home">{{ $navbar.sectionText }}</a>
+</div>

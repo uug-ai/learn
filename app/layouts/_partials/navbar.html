@@ -5,6 +5,9 @@
   <nav class="learn-topbar-inner hextra-max-navbar-width" aria-label="Primary navigation">
     {{ partial "navbar-title.html" . }}
 
+    {{- /* Not in the main menu: the phone sidebar would nest the whole site under it. */}}
+    <a class="learn-topbar-link{{ if .IsHome }} is-active{{ end }}" href="{{ .Site.Home.RelPermalink }}" title="Home"{{ if .IsHome }} aria-current="page"{{ end }}><span>Home</span></a>
+
     {{- $currentPage := . -}}
     {{- $actions := slice -}}
     {{- range .Site.Menus.main -}}
