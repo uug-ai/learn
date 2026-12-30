@@ -22,7 +22,8 @@ test('uses UUG header and favicon artwork while retaining Learn metadata', async
     '/guides/', '/guides/onboarding/', '/guides/platform-engineering/',
     '/tutorials/hub/apply-mongodb-indexes/', '/release-notes/']) {
     await page.goto(path);
-    await expect(page.getByRole('link', { name: 'UUG', exact: true })).toHaveAttribute('href', '/');
+    await expect(page.getByRole('link', { name: 'UUG website', exact: true })).toHaveAttribute('href', 'https://uug.ai/');
+    await expect(page.getByRole('link', { name: 'Learn home', exact: true })).toHaveAttribute('href', '/');
     await expect(page).toHaveTitle(/Learn$/);
     expect(await page.title()).not.toMatch(/augment vision|\buug\b/i);
     await expect(page.locator('meta[name="description"]')).not.toHaveAttribute('content', /augment vision|\buug\b/i);
@@ -336,7 +337,7 @@ test('vault: links the installation guide to the Docker and Kubernetes quickstar
     .toContainText('kubectl port-forward -n kerberos-vault svc/vault-nodeport 8080:80');
 });
 
-for (const width of [320, 390, 767, 768, 900, 1024, 1280]) {
+for (const width of [320, 390, 767, 768, 900, 960, 1024, 1280]) {
   test(`navbar: keeps website text and icon spacing without overlap at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ colorScheme: 'light' });
@@ -344,17 +345,15 @@ for (const width of [320, 390, 767, 768, 900, 1024, 1280]) {
     await page.evaluate(() => document.fonts.ready);
     const header = page.locator('.learn-topbar');
     const brand = header.locator('.learn-topbar-brand');
-    const brandText = header.locator('.learn-topbar-brand-text');
     const toggle = header.locator('.learn-theme-toggle');
     const github = header.getByRole('link', { name: 'GitHub', exact: true });
 
     for (const theme of ['light', 'dark']) {
-      await expect(brand).toHaveText('UUG');
-      await expect(brand).toHaveAttribute('href', '/');
-      await expect(brandText).toHaveCSS('font-family', 'Outfit, sans-serif');
-      await expect(brandText).toHaveCSS('font-size', '18.4px');
-      await expect(brandText).toHaveCSS('font-weight', '600');
-      await expect(brandText).toHaveCSS('letter-spacing', '2.208px');
+      await expect(brand.getByRole('link')).toHaveText(['UUG', 'LEARN']);
+      await expect(brand).toHaveCSS('font-family', 'Outfit, sans-serif');
+      await expect(brand).toHaveCSS('font-size', width > 350 ? '18.4px' : '16.8px');
+      await expect(brand).toHaveCSS('font-weight', '600');
+      await expect(brand).toHaveCSS('letter-spacing', width > 350 ? '2.208px' : '2.016px');
       await expect(toggle).toHaveAttribute('aria-pressed', String(theme === 'dark'));
       await expect(github).toHaveAttribute('href', 'https://github.com/uug-ai/documentation');
       await expect(github).toHaveAttribute('target', '_blank');
@@ -372,13 +371,15 @@ for (const width of [320, 390, 767, 768, 900, 1024, 1280]) {
         };
         const toggle = box('.learn-theme-toggle');
         const github = box('.learn-topbar-icon-link');
+        const brandLinks = [...element.querySelectorAll('.learn-topbar-brand a')]
+          .map(link => link.getBoundingClientRect());
         const children = [...element.querySelectorAll('.learn-topbar-inner > *')]
           .map(child => child.getBoundingClientRect())
           .filter(rect => rect.width > 0);
         return {
           centerGap: github.x + github.width / 2 - toggle.x - toggle.width / 2,
           brandWidth: box('.learn-topbar-brand').width,
-          textWidth: box('.learn-topbar-brand-text').width,
+          textWidth: brandLinks[1].right - brandLinks[0].left,
           gaps: children.slice(1).map((child, index) => child.left - children[index].right),
           overflow: document.documentElement.scrollWidth - innerWidth,
         };
@@ -388,7 +389,8 @@ for (const width of [320, 390, 767, 768, 900, 1024, 1280]) {
       expect(bounds.gaps.every(gap => gap >= -0.5)).toBe(true);
       expect(bounds.overflow).toBe(0);
       if (width >= 768) {
-        await expect(header.locator('.learn-topbar-inner')).toHaveCSS('column-gap', '8px');
+        await expect(header.locator('.learn-topbar-inner')).toHaveCSS('column-gap', width > 960 ? '8px' : '4px');
+        await expect(header.getByRole('link', { name: 'Home', exact: true })).toBeVisible({ visible: width > 900 });
         const search = header.getByRole('searchbox');
         await search.focus();
         await expect(search).toBeFocused();
