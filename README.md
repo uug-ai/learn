@@ -18,8 +18,9 @@ The icons in `app/static/` use the same white UUG wordmark on a midnight
 background as the website: ICO, 16/32px browser PNGs, a 180px Apple touch icon,
 and 192/512px app icons. The custom
 `app/layouts/_partials/favicons.html` partial and `app/static/site.webmanifest`
-use `?v=uug-midnight` URLs to refresh older cached artwork. The manifest and
-page titles retain **Learn**, while the header wordmark is **UUG**. The
+use `?v=uug-midnight` URLs to refresh older cached artwork. The manifest
+retains **Learn**, the header wordmark is **UUG**, and page titles read
+**UUG | Learn - Page name**, the same format as the Design and Next sites. The
 documentation refers to Agent, Factory, Vault and Hub without a company prefix.
 Keep functional domains, repository and package names, API schemas, and legal
 copyright notices unchanged when updating editorial naming.
@@ -314,7 +315,8 @@ Run `npm run test:navigation` in `playwright/` to check desktop/mobile grouping,
 alphabetical ordering, nested guides, footer navigation, and product colors.
 
 The header wordmark is **UUG**, configured by `params.navbar.brandText` in
-`app/hugo.yaml`; page titles and installable app metadata retain **Learn**.
+`app/hugo.yaml`; page titles start with `UUG | Learn - ` and installable app
+metadata retains **Learn**.
 The global header matches the website and design toolkit at 77px tall: a 4px
 gradient accent, a 72px content row, and a 1px bottom border. Topbar controls use
 flex layout to avoid extra inline baseline spacing. The navigation tests also

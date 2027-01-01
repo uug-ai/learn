@@ -24,8 +24,8 @@ test('uses UUG header and favicon artwork while retaining Learn metadata', async
     await page.goto(path);
     await expect(page.getByRole('link', { name: 'UUG website', exact: true })).toHaveAttribute('href', 'https://uug.ai/');
     await expect(page.getByRole('link', { name: 'Learn home', exact: true })).toHaveAttribute('href', '/');
-    await expect(page).toHaveTitle(/Learn$/);
-    expect(await page.title()).not.toMatch(/augment vision|\buug\b/i);
+    await expect(page).toHaveTitle(/^UUG \| Learn - \S/);
+    expect(await page.title()).not.toMatch(/augment vision/i);
     await expect(page.locator('meta[name="description"]')).not.toHaveAttribute('content', /augment vision|\buug\b/i);
     await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content', 'Learn');
     await expect(page.locator('link[rel="icon shortcut"]')).toHaveAttribute('href', '/favicon.ico?v=uug-midnight');
