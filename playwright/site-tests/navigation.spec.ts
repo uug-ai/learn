@@ -16,6 +16,11 @@ test('keeps company naming out of general editorial content except explicit prod
   }
 });
 
+test('uses the site title format on the 404 page', async ({ page }) => {
+  await page.goto('/404.html');
+  await expect(page).toHaveTitle('UUG | Learn - Page not found');
+});
+
 test('uses UUG header and favicon artwork while retaining Learn metadata', async ({ page, request }) => {
   for (const path of ['/', '/docs/', '/docs/prologue/', '/docs/prologue/how/', '/docs/prologue/mission/',
     '/docs/prologue/glossary/', '/docs/agent/license/', '/docs/factory/license/', '/docs/vault/license/',
