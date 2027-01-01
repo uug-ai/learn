@@ -8,22 +8,8 @@
     <meta name="robots" content="noindex, nofollow" />
   {{ end -}}
   {{ partialCached "favicons.html" . -}}
-  {{- $pageTitleParts := slice -}}
-  {{- if not .IsHome -}}
-    {{- with .Title -}}
-      {{- $pageTitleParts = $pageTitleParts | append . -}}
-    {{- end -}}
-  {{- end -}}
-  {{- with .Site.Title -}}
-    {{- $pageTitleParts = $pageTitleParts | append . -}}
-  {{- end -}}
-  <title>
-    {{- if gt (len $pageTitleParts) 0 -}}
-      {{ delimit $pageTitleParts " – " -}}
-    {{- else -}}
-      Learn
-    {{- end -}}
-  </title>
+  {{- /* "UUG | Learn - Page name": the same title format as uug.ai's Design and Next sites. */ -}}
+  <title>UUG | {{ .Site.Title }}{{ with .Title }} - {{ . }}{{ end }}</title>
   <meta name="description" content="{{ partial "utils/page-description.html" . }}" />
 
   {{- with .Params.canonical -}}
